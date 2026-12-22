@@ -62,6 +62,23 @@ class UpdateUiTests(unittest.TestCase):
             message.assert_called_once()
         self.assertTrue(self.window.check_updates_action.isEnabled())
 
+    def test_store_edition_does_not_use_github_updater(self):
+        with patch('omnipdf.main.is_packaged_process', return_value=True), \
+             patch('omnipdf.main.QSettings', return_value=self.settings), \
+             patch('omnipdf.main.sys.frozen', True, create=True), \
+             patch('omnipdf.main.updates.check_for_update') as check:
+            window = Editor()
+            try:
+                self.assertFalse(window.check_updates_action.isVisible())
+                self.assertFalse(window.auto_update_action.isVisible())
+                self.assertFalse(window.update_timer.isActive())
+                window.check_updates()
+                window.check_updates(automatic=True)
+                self.assertIsNone(window.update_worker)
+                check.assert_not_called()
+            finally:
+                window.close()
+
     def test_portable_update_restarts_the_same_executable(self):
         executable = self.root / 'My portable copy.exe'
         with patch('omnipdf.main.sys.executable', str(executable)), \

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22
+
+- Add a Microsoft Store MSIX build and use Store-managed updates for packaged installations.
+
 ## 0.1.21
 
 - Use the blue pencil logo and blue theme, with sharper Windows icons and a clearer title-bar logo.

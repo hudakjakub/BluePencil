@@ -1,0 +1,66 @@
+name: Microsoft Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_name:
+        description: Package identity name from Partner Center
+        required: true
+        type: string
+      publisher:
+        description: Package identity publisher from Partner Center
+        required: true
+        type: string
+      publisher_display_name:
+        description: Publisher display name from Partner Center
+        required: true
+        type: string
+      display_name:
+        description: Reserved app name
+        required: true
+        default: Omni PDF
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: .NET SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: '10.0.x'
+      - name: Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.14'
+          architecture: x64
+      - name: Install dependencies
+        run: python -m pip install -r requirements/runtime.txt -r requirements/build.txt
+      - name: Prepare Windows OCR
+        shell: powershell
+        run: ./scripts/ensure_windows_ocr.ps1
+      - name: Run tests
+        run: python -m unittest discover -v
+        env:
+          RUN_WINDOWS_OCR: '1'
+      - name: Build Store package
+        shell: pwsh
+        env:
+          STORE_PACKAGE_NAME: ${{ inputs.package_name }}
+          STORE_PUBLISHER: ${{ inputs.publisher }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
+          STORE_DISPLAY_NAME: ${{ inputs.display_name }}
+        run: |
+          python -m scripts.build_store --name "$env:STORE_PACKAGE_NAME" --publisher "$env:STORE_PUBLISHER" --publisher-display-name "$env:STORE_PUBLISHER_DISPLAY_NAME" --display-name "$env:STORE_DISPLAY_NAME"
+      - name: Upload Store package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: OmniPDF-Store-x64
+          path: build/store/OmniPDF-x64.msix
+          if-no-files-found: error

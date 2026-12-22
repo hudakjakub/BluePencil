@@ -53,3 +53,19 @@ A local Windows build requires Python 3.14 x64 and the .NET 10 SDK.
 ```
 
 The output is written to `release/`. To check packaged resources, Qt, the PDF engine and OCR, run `OmniPDF.exe --smoke-test --output smoke.json`.
+
+## Microsoft Store package
+
+Register and reserve the application name in [Microsoft Partner Center](https://storedeveloper.microsoft.com/). Copy the three identity values from **Product management → Product identity**. To build the unsigned Store package from the project root:
+
+```powershell
+python -m scripts.build_store --name "<Package/Identity/Name>" --publisher "<Package/Identity/Publisher>" --publisher-display-name "<PublisherDisplayName>"
+```
+
+The Windows SDK's MakeAppx tool is required. Set `MAKEAPPX` to its full path if it is not discovered automatically. The package is written to `build/store/OmniPDF-x64.msix`. The Store applies the production signature after certification. The Store package version adds one to the app's major version and has a zero revision, so the first package for app 0.1.22 is 1.1.22.0.
+
+Alternatively, run the **Microsoft Store** workflow from GitHub Actions with the same identity values and download the resulting package artifact.
+
+Before submitting a Store version, preserve its exact source in a Git tag named `store-vMAJOR.MINOR.PATCH`. The Store edition's About dialog links to that tag for its source and license.
+
+Store installations receive updates through Microsoft Store. The standalone EXE retains its GitHub update behavior.

@@ -1,4 +1,4 @@
-"""Build the Windows portable executable."""
+"""Build the Windows portable executable or unpacked Store application."""
 import importlib.metadata
 import json
 import os
@@ -72,6 +72,9 @@ def main():
     validate_version(VERSION, os.environ.get('RELEASE_TAG') or None)
     if sys.argv[1:] == ['--validate']:
         return
+    store_layout = sys.argv[1:] == ['--store-layout']
+    if sys.argv[1:] and not store_layout:
+        raise SystemExit('Usage: build_windows.py [--validate | --store-layout]')
     if sys.platform != 'win32':
         raise SystemExit('Windows is required for the build')
     from PySide6.QtCore import QLibraryInfo
@@ -119,13 +122,16 @@ def main():
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(item, target)
                 break
-    release = ROOT / 'release'
+    release = ROOT / 'build' / 'store-app' if store_layout else ROOT / 'release'
     release.mkdir(exist_ok=True)
     app = QApplication.instance() or QApplication([])
     write_windows_icon(ROOT / 'omnipdf' / 'assets' / 'omni.svg', build / 'omni.ico')
     (build / 'version.txt').write_text(version_metadata(VERSION), encoding='utf-8')
-    subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile', '--windowed',
-                    '--name', Path(PORTABLE_NAME).stem, '--distpath', str(release), '--specpath', str(build),
+    subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
+                    '--onedir' if store_layout else '--onefile', '--windowed',
+                    '--name', 'OmniPDF' if store_layout else Path(PORTABLE_NAME).stem,
+                    '--distpath', str(release), '--specpath', str(build),
+                    '--workpath', str(ROOT / 'build' / ('store-work' if store_layout else 'portable-work')),
                     '--paths', str(ROOT), '--icon', str(build / 'omni.ico'), '--version-file', str(build / 'version.txt'),
                     *sum((['--add-data', f'{ROOT / name};{dest}'] for name, dest in
                           [('omnipdf/assets', 'omnipdf/assets'), ('omnipdf/windows_ocr.ps1', 'omnipdf'), ('LICENSE', '.'), ('docs/THIRD_PARTY_NOTICES.md', 'docs'),

@@ -20,7 +20,9 @@ Other shortcuts: **Ctrl+O** opens a file, **Ctrl+Z** undoes, **Ctrl+Y** or **Ctr
 
 ## Updates
 
-The application menu contains the current version, a manual update check and a switch for automatic checks. In packaged builds, checks occur on startup and every six hours. When an update is available, the app asks for consent before downloading it, shows progress, and verifies the size and SHA-256 reported by GitHub. Downloads can be cancelled.
+Microsoft Store installations receive updates through the Store.
+
+In the standalone EXE, the application menu contains the current version, a manual update check and a switch for automatic checks. Checks occur on startup and every six hours. When an update is available, the app asks for consent before downloading it, shows progress, and verifies the size and SHA-256 reported by GitHub. Downloads can be cancelled.
 
 You can defer an update. Before restarting, the app offers to save unfinished work. Cancelling that prompt also cancels the update. An update replaces the EXE in its current folder and starts the new version. The folder must be writable. Source runs offer a link to the release page.
 

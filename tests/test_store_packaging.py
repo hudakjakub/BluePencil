@@ -1,0 +1,21 @@
+import unittest
+from xml.etree import ElementTree as ET
+
+from scripts.build_store import manifest
+
+
+class StorePackagingTests(unittest.TestCase):
+    def test_manifest_uses_partner_center_identity_and_store_version(self):
+        root = ET.fromstring(manifest('Example.OmniPDF', 'CN=Example', 'Example & Co', 'Omni PDF', '0.1.22'))
+        ns = {'m': 'http://schemas.microsoft.com/appx/manifest/foundation/windows10',
+              'uap': 'http://schemas.microsoft.com/appx/manifest/uap/windows10',
+              'rescap': 'http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities'}
+        identity = root.find('m:Identity', ns)
+        self.assertEqual(identity.attrib, {
+            'Name': 'Example.OmniPDF', 'Publisher': 'CN=Example',
+            'Version': '1.1.22.0', 'ProcessorArchitecture': 'x64',
+        })
+        self.assertEqual(root.findtext('m:Properties/m:PublisherDisplayName', namespaces=ns), 'Example & Co')
+        app = root.find('m:Applications/m:Application', ns)
+        self.assertEqual(app.attrib['Executable'], 'OmniPDF.exe')
+        self.assertEqual(root.find('m:Capabilities/rescap:Capability', ns).attrib['Name'], 'runFullTrust')

@@ -27,7 +27,7 @@ from omnipdf.app_info import APP_NAME, VERSION, PROJECT_URL
 from omnipdf.i18n import _, configure_language
 from omnipdf import updates
 from omnipdf.native_print import helper_ready, print_native
-from omnipdf.window_chrome import configure_title_bar, set_app_id, create_app_mutex, release_app_mutex
+from omnipdf.window_chrome import configure_title_bar, set_app_id, create_app_mutex, release_app_mutex, is_packaged_process
 
 
 def project_root():
@@ -842,6 +842,7 @@ class Editor(QMainWindow):
         self._update_manual = False
         self._closing_after_update = False
         self._close_approved = False
+        self.store_managed = is_packaged_process()
         self.settings = QSettings('OmniPDF', 'OmniPDF')
         self.update_timer = QTimer(self)
         self.update_timer.setInterval(6 * 60 * 60 * 1000)
@@ -863,7 +864,7 @@ class Editor(QMainWindow):
         self._update_actions()
         self.setAcceptDrops(True)
         QApplication.instance().installEventFilter(self)
-        if getattr(sys, 'frozen', False) and self.auto_update_action.isChecked():
+        if not self.store_managed and getattr(sys, 'frozen', False) and self.auto_update_action.isChecked():
             self.update_timer.start()
             QTimer.singleShot(5000, lambda: self.check_updates(automatic=True))
 
@@ -966,6 +967,9 @@ class Editor(QMainWindow):
         self.auto_update_action.setChecked(self.settings.value('updates/automatic', True, type=bool))
         self.auto_update_action.setEnabled(bool(getattr(sys, 'frozen', False)))
         self.auto_update_action.toggled.connect(self._automatic_updates_toggled)
+        if self.store_managed:
+            self.check_updates_action.setVisible(False)
+            self.auto_update_action.setVisible(False)
         brand.setMenu(self.app_menu)
         brand.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         row.addWidget(brand)
@@ -2575,10 +2579,13 @@ class Editor(QMainWindow):
             worker.deleteLater()
 
     def show_about(self):
+        source_ref = f'store-v{VERSION}' if self.store_managed else f'v{VERSION}'
         QMessageBox.about(self, _('O aplikácii {name}').format(name=APP_NAME),
-            _('<b>{name} {version}</b><p>Editor PDF pre Windows.</p><p>Copyright © 2026 hudakjakub a prispievatelia.<br>GNU AGPL v3. Bez záruky. Program môžete upravovať a ďalej šíriť podľa licencie.</p><p><a href="{url}/tree/v{version}">Zdrojový kód</a> · <a href="{url}/blob/v{version}/LICENSE">Licencia</a></p>').format(name=APP_NAME, version=VERSION, url=PROJECT_URL))
+            _('<b>{name} {version}</b><p>Editor PDF pre Windows.</p><p>Copyright © 2026 hudakjakub a prispievatelia.<br>GNU AGPL v3. Bez záruky. Program môžete upravovať a ďalej šíriť podľa licencie.</p><p><a href="{url}/tree/{ref}">Zdrojový kód</a> · <a href="{url}/blob/{ref}/LICENSE">Licencia</a></p>').format(name=APP_NAME, version=VERSION, url=PROJECT_URL, ref=source_ref))
 
     def _automatic_updates_toggled(self, enabled):
+        if self.store_managed:
+            return
         self.settings.setValue('updates/automatic', enabled)
         if enabled and getattr(sys, 'frozen', False):
             self.update_timer.start()
@@ -2587,7 +2594,7 @@ class Editor(QMainWindow):
             self.update_timer.stop()
 
     def check_updates(self, checked=False, *, automatic=False):
-        if self._closing_after_update or (automatic and not self.auto_update_action.isChecked()):
+        if self.store_managed or self._closing_after_update or (automatic and not self.auto_update_action.isChecked()):
             return
         if self.update_worker is not None:
             return
@@ -2896,7 +2903,8 @@ def main():
     parser.add_argument('--output')
     parser.add_argument('--apply-portable-update', nargs=5, help=argparse.SUPPRESS)
     arguments = parser.parse_args()
-    set_app_id()
+    if not is_packaged_process():
+        set_app_id()
     application = QApplication(sys.argv)
     configure_language(application)
     application.setApplicationName(APP_NAME)
@@ -2905,7 +2913,7 @@ def main():
     application.setWindowIcon(QIcon(str(APP_ICON)))
     apply_light_theme(application)
     if arguments.apply_portable_update:
-        if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
+        if sys.platform != 'win32' or not getattr(sys, 'frozen', False) or is_packaged_process():
             return 2
         try:
             restart_arguments = ('--smoke-test', '--output', arguments.output) if arguments.smoke_test and arguments.output else ()

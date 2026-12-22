@@ -4,6 +4,24 @@ import ctypes
 import sys
 
 
+def is_packaged_process() -> bool:
+    if sys.platform != 'win32':
+        return False
+    try:
+        get_name = ctypes.WinDLL('kernel32').GetCurrentPackageFullName
+        get_name.argtypes = [ctypes.POINTER(ctypes.c_uint32), ctypes.c_wchar_p]
+        get_name.restype = ctypes.c_long
+    except (OSError, AttributeError):
+        return False
+    length = ctypes.c_uint32()
+    result = get_name(ctypes.byref(length), None)
+    if result == 122:  # ERROR_INSUFFICIENT_BUFFER: package identity exists.
+        return True
+    if result == 15700:  # APPMODEL_ERROR_NO_PACKAGE.
+        return False
+    raise OSError(result, 'Could not determine Windows package identity')
+
+
 def configure_title_bar(hwnd: int) -> None:
     if sys.platform != "win32" or not hwnd:
         return
