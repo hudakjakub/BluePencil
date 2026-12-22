@@ -34,7 +34,7 @@ Set `RUN_WINDOWS_OCR=1` to run the integration test against the installed Window
 
 ## Builds and releases
 
-`VERSION` in `omnipdf/app_info.py` is the source of truth for the version number, in `MAJOR.MINOR.PATCH` format. Working branches and pull requests target `main`; temporary files, virtual environments, builds and personal documents are excluded from the repository.
+`VERSION` in `omnipdf/app_info.py` is the source of truth for the version number, in `MAJOR.MINOR.PATCH` format. Work on `main` in the private development repository. The public OmniPDF repository contains published source versions and existing portable releases. Temporary files, virtual environments, builds and personal documents are excluded from Git.
 
 GitHub Actions runs Windows tests on pushes to `main` and pull requests. Pushes to `main` and manual runs also build the portable EXE. A `vMAJOR.MINOR.PATCH` tag runs tests, verifies the portable app and its in-place updater, and publishes `OmniPDF-windows-x64.exe` as the release's sole uploaded asset. The tag must match `VERSION` exactly. Existing releases are preserved.
 
@@ -66,6 +66,14 @@ The Windows SDK's MakeAppx tool is required. Set `MAKEAPPX` to its full path if 
 
 Alternatively, run the **Microsoft Store** workflow from GitHub Actions with the same identity values and download the resulting package artifact.
 
-Before submitting a Store version, preserve its exact source in a Git tag named `store-vMAJOR.MINOR.PATCH`. The Store edition's About dialog links to that tag for its source and license.
+Before submitting a Store version, preserve its exact source in a Git tag named `store-vMAJOR.MINOR.PATCH` and push the tag to the public repository. The Store edition's About dialog links to that tag for its source and license. Publish the exact complete corresponding source of each distributed version and keep those tags accessible.
+
+Development builds may remain private. The public repository continues to host portable downloads and source for existing versions. Use the private remote for regular development and update the public release-source repository when releasing:
+
+```cmd
+git push origin main
+git tag store-v0.1.23
+git push public main store-v0.1.23
+```
 
 Store installations receive updates through Microsoft Store. The standalone EXE retains its GitHub update behavior.

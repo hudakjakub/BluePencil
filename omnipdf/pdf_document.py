@@ -446,7 +446,13 @@ class PdfDocument:
         page.set_rotation(0)
         if any(rect.intersects(pymupdf.Rect(span['bbox'])) for span in self._visible_spans(source_page)):
             # A display clip alone would import text and images from outside the selection.
-            source_page.clip_to_rect(rect)
+            # MuPDF's content clip uses the media box. Normalize the temporary
+            # source page to that box before clipping, then restore its crop.
+            cropbox = source_page.cropbox
+            clip = rect * ~source_page.transformation_matrix
+            source_page.set_mediabox(source_page.mediabox)
+            source_page.clip_to_rect(clip * source_page.transformation_matrix)
+            source_page.set_cropbox(cropbox)
             self._clear_image_pixels_outside(source_page, rect)
             page.draw_rect(target, color=None, fill=(1, 1, 1))
             page.show_pdf_page(target, source, page_index, keep_proportion=False, clip=rect)

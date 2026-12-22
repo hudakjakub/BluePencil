@@ -9,6 +9,7 @@ import tempfile
 from xml.sax.saxutils import escape, quoteattr
 
 from scripts.build_windows import ROOT, VERSION, validate_version
+from omnipdf.i18n import LANGUAGES
 
 
 def manifest(name, publisher, publisher_display_name, display_name, version):
@@ -17,6 +18,16 @@ def manifest(name, publisher, publisher_display_name, display_name, version):
         raise ValueError('Store major version must be less than 65535')
     # Store package major versions must be positive; keep updates monotonic for 0.x releases.
     package_version = f'{major + 1}.{minor}.{patch}.0'
+    locale_tags = {'en': 'en-US', 'sk': 'sk-SK', 'ar': 'ar-SA', 'bg': 'bg-BG',
+                   'cs': 'cs-CZ', 'da': 'da-DK', 'de': 'de-DE', 'el': 'el-GR',
+                   'es': 'es-ES', 'et': 'et-EE', 'fi': 'fi-FI', 'fr': 'fr-FR',
+                   'ga': 'ga-IE', 'hi': 'hi-IN', 'hr': 'hr-HR', 'hu': 'hu-HU',
+                   'id': 'id-ID', 'it': 'it-IT', 'ja': 'ja-JP', 'ko': 'ko-KR',
+                   'lt': 'lt-LT', 'lv': 'lv-LV', 'mt': 'mt-MT', 'nl': 'nl-NL',
+                   'pl': 'pl-PL', 'pt': 'pt-BR', 'ro': 'ro-RO', 'ru': 'ru-RU',
+                   'sl': 'sl-SI', 'sv': 'sv-SE', 'tr': 'tr-TR', 'zh': 'zh-CN'}
+    resources = '\n'.join(f'    <Resource Language="{locale_tags[code]}"/>'
+                          for code in ['en', *sorted(LANGUAGES - {'en'})])
     return f'''<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -32,8 +43,7 @@ def manifest(name, publisher, publisher_display_name, display_name, version):
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
   <Resources>
-    <Resource Language="en-US"/>
-    <Resource Language="sk-SK"/>
+{resources}
   </Resources>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>

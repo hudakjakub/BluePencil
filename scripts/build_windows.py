@@ -79,6 +79,7 @@ def main():
         raise SystemExit('Windows is required for the build')
     from PySide6.QtCore import QLibraryInfo
     from PySide6.QtWidgets import QApplication
+    from omnipdf.i18n import LANGUAGES, QT_CATALOGS
 
     os.chdir(ROOT)
     build = ROOT / 'build' / 'release-inputs'
@@ -127,6 +128,10 @@ def main():
     app = QApplication.instance() or QApplication([])
     write_windows_icon(ROOT / 'omnipdf' / 'assets' / 'omni.svg', build / 'omni.ico')
     (build / 'version.txt').write_text(version_metadata(VERSION), encoding='utf-8')
+    qt_translations = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath))
+    translations = [qt_translations / f'qtbase_{QT_CATALOGS.get(code, code)}.qm'
+                    for code in sorted(LANGUAGES - {'en'})]
+    translations = [(str(path), 'omnipdf/translations') for path in translations if path.is_file()]
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
                     '--onedir' if store_layout else '--onefile', '--windowed',
                     '--name', 'OmniPDF' if store_layout else Path(PORTABLE_NAME).stem,
@@ -136,8 +141,8 @@ def main():
                     *sum((['--add-data', f'{ROOT / name};{dest}'] for name, dest in
                           [('omnipdf/assets', 'omnipdf/assets'), ('omnipdf/windows_ocr.ps1', 'omnipdf'), ('LICENSE', '.'), ('docs/THIRD_PARTY_NOTICES.md', 'docs'),
                            (str(native_printer), 'windows_print'),
-                           (str(Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) / 'qtbase_sk.qm'), 'omnipdf/translations'),
-                           (str(licenses), 'licenses')]), []),
+                           ('omnipdf/locales', 'omnipdf/locales'),
+                           (str(licenses), 'licenses'), *translations]), []),
                     'omnipdf/main.py'], check=True, env=build_environment())
 
 

@@ -19,3 +19,8 @@ class StorePackagingTests(unittest.TestCase):
         app = root.find('m:Applications/m:Application', ns)
         self.assertEqual(app.attrib['Executable'], 'OmniPDF.exe')
         self.assertEqual(root.find('m:Capabilities/rescap:Capability', ns).attrib['Name'], 'runFullTrust')
+        resources = [resource.attrib['Language'] for resource in root.findall('m:Resources/m:Resource', ns)]
+        self.assertEqual(resources[0], 'en-US')
+        self.assertIn('es-ES', resources)
+        self.assertIn('zh-CN', resources)
+        self.assertIn('ar-SA', resources)

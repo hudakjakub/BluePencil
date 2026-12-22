@@ -1,7 +1,9 @@
 """Application strings and Qt translations for the system UI language."""
+from functools import lru_cache
+import json
 from pathlib import Path
 
-from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
 
 
 EN = {
@@ -167,20 +169,116 @@ EN = {
 }
 
 
+LOCALES = Path(__file__).with_name('locales')
+LANGUAGES = {'en', 'sk'} | {path.stem for path in LOCALES.glob('*.json')}
+QT_CATALOGS = {'pt': 'pt_BR', 'zh': 'zh_CN'}
+
+# Qt does not ship a base catalog for these languages. Translate the native
+# widget strings used by our dialogs and text fields as well.
+QT_WIDGET_STRINGS = {
+    'el': {
+        'OK': 'Εντάξει', 'Save': 'Αποθήκευση', 'Cancel': 'Ακύρωση', 'Discard': 'Απόρριψη',
+        'Yes': 'Ναι', 'No': 'Όχι', 'Open': 'Άνοιγμα', 'Close': 'Κλείσιμο', 'Apply': 'Εφαρμογή',
+        'Help': 'Βοήθεια', 'Undo': 'Αναίρεση', 'Redo': 'Επανάληψη', 'Cut': 'Αποκοπή',
+        'Copy': 'Αντιγραφή', 'Paste': 'Επικόλληση', 'Delete': 'Διαγραφή', 'Select All': 'Επιλογή όλων',
+    },
+    'et': {
+        'OK': 'OK', 'Save': 'Salvesta', 'Cancel': 'Loobu', 'Discard': 'Hülga',
+        'Yes': 'Jah', 'No': 'Ei', 'Open': 'Ava', 'Close': 'Sulge', 'Apply': 'Rakenda',
+        'Help': 'Abi', 'Undo': 'Võta tagasi', 'Redo': 'Tee uuesti', 'Cut': 'Lõika',
+        'Copy': 'Kopeeri', 'Paste': 'Kleebi', 'Delete': 'Kustuta', 'Select All': 'Vali kõik',
+    },
+    'ga': {
+        'OK': 'Ceart go leor', 'Save': 'Sábháil', 'Cancel': 'Cealaigh', 'Discard': 'Caith amach',
+        'Yes': 'Tá', 'No': 'Níl', 'Open': 'Oscail', 'Close': 'Dún', 'Apply': 'Cuir i bhfeidhm',
+        'Help': 'Cabhair', 'Undo': 'Cealaigh', 'Redo': 'Athdhéan', 'Cut': 'Gearr',
+        'Copy': 'Cóipeáil', 'Paste': 'Greamaigh', 'Delete': 'Scrios', 'Select All': 'Roghnaigh uile',
+    },
+    'hi': {
+        'OK': 'ठीक है', 'Save': 'सहेजें', 'Cancel': 'रद्द करें',
+        'Discard': 'बदलाव छोड़ें', 'Yes': 'हाँ', 'No': 'नहीं', 'Open': 'खोलें',
+        'Close': 'बंद करें', 'Apply': 'लागू करें', 'Help': 'सहायता',
+        'Undo': 'पूर्ववत करें', 'Redo': 'फिर से करें', 'Cut': 'काटें',
+        'Copy': 'कॉपी करें', 'Paste': 'पेस्ट करें', 'Delete': 'हटाएँ',
+        'Select All': 'सभी चुनें',
+    },
+    'id': {
+        'OK': 'OK', 'Save': 'Simpan', 'Cancel': 'Batal', 'Discard': 'Buang perubahan',
+        'Yes': 'Ya', 'No': 'Tidak', 'Open': 'Buka', 'Close': 'Tutup',
+        'Apply': 'Terapkan', 'Help': 'Bantuan', 'Undo': 'Urungkan',
+        'Redo': 'Ulangi', 'Cut': 'Potong', 'Copy': 'Salin', 'Paste': 'Tempel',
+        'Delete': 'Hapus', 'Select All': 'Pilih semua',
+    },
+    'lt': {
+        'OK': 'Gerai', 'Save': 'Išsaugoti', 'Cancel': 'Atšaukti', 'Discard': 'Atmesti',
+        'Yes': 'Taip', 'No': 'Ne', 'Open': 'Atverti', 'Close': 'Užverti', 'Apply': 'Taikyti',
+        'Help': 'Pagalba', 'Undo': 'Atšaukti veiksmą', 'Redo': 'Pakartoti', 'Cut': 'Iškirpti',
+        'Copy': 'Kopijuoti', 'Paste': 'Įklijuoti', 'Delete': 'Pašalinti', 'Select All': 'Pasirinkti viską',
+    },
+    'mt': {
+        'OK': 'OK', 'Save': 'Issejvja', 'Cancel': 'Ikkanċella', 'Discard': 'Armi',
+        'Yes': 'Iva', 'No': 'Le', 'Open': 'Iftaħ', 'Close': 'Agħlaq', 'Apply': 'Applika',
+        'Help': 'Għajnuna', 'Undo': 'Ħassar l-aħħar azzjoni', 'Redo': 'Erġa’ agħmel', 'Cut': 'Aqta’',
+        'Copy': 'Ikkopja', 'Paste': 'Waħħal', 'Delete': 'Ħassar', 'Select All': 'Agħżel kollox',
+    },
+    'ro': {
+        'OK': 'OK', 'Save': 'Salvează', 'Cancel': 'Anulează', 'Discard': 'Renunță',
+        'Yes': 'Da', 'No': 'Nu', 'Open': 'Deschide', 'Close': 'Închide', 'Apply': 'Aplică',
+        'Help': 'Ajutor', 'Undo': 'Anulează', 'Redo': 'Refă', 'Cut': 'Decupează',
+        'Copy': 'Copiază', 'Paste': 'Lipește', 'Delete': 'Șterge', 'Select All': 'Selectează tot',
+    },
+    'sl': {
+        'OK': 'V redu', 'Save': 'Shrani', 'Cancel': 'Prekliči', 'Discard': 'Zavrzi',
+        'Yes': 'Da', 'No': 'Ne', 'Open': 'Odpri', 'Close': 'Zapri', 'Apply': 'Uveljavi',
+        'Help': 'Pomoč', 'Undo': 'Razveljavi', 'Redo': 'Ponovi', 'Cut': 'Izreži',
+        'Copy': 'Kopiraj', 'Paste': 'Prilepi', 'Delete': 'Izbriši', 'Select All': 'Izberi vse',
+    },
+}
+
+
 def language():
-    languages = QLocale.system().uiLanguages()
-    return 'sk' if languages and languages[0].split('-')[0].lower() == 'sk' else 'en'
+    for locale in QLocale.system().uiLanguages():
+        parts = locale.replace('_', '-').lower().split('-')
+        code = parts[0]
+        if code in LANGUAGES:
+            return code
+    return 'en'
+
+
+@lru_cache(maxsize=None)
+def catalog(code):
+    if code in LANGUAGES and code not in ('en', 'sk'):
+        return json.loads((LOCALES / f'{code}.json').read_text(encoding='utf-8'))
+    return {}
 
 
 def _(text):
-    return EN.get(text, text) if language() == 'en' else text
+    code = language()
+    if code == 'sk':
+        return text
+    english = EN.get(text, text)
+    return catalog(code).get(english, english)
 
 
 class QtTranslator(QTranslator):
+    def __init__(self, code, parent):
+        super().__init__(parent)
+        self.strings = QT_WIDGET_STRINGS.get(code, {})
+
+    def isEmpty(self):
+        return super().isEmpty() and not self.strings
+
     def translate(self, context, source_text, disambiguation=None, n=-1):
+        translated = super().translate(context, source_text, disambiguation, n)
+        if translated:
+            return translated
         if context == 'QPlatformTheme':
-            context = 'QDialogButtonBox'
-        return super().translate(context, source_text, disambiguation, n) or None
+            translated = super().translate('QDialogButtonBox', source_text, disambiguation, n)
+            if translated:
+                return translated
+        if context in ('QPlatformTheme', 'QDialogButtonBox', 'QWidgetTextControl', 'QLineEdit', 'QTextControl'):
+            return self.strings.get(source_text.replace('&', ''))
+        return None
 
 
 def configure_language(application):
@@ -188,10 +286,14 @@ def configure_language(application):
     if previous is not None:
         application.removeTranslator(previous)
         application._qt_translator = None
-    if language() == 'sk':
-        translator = QtTranslator(application)
+    code = language()
+    if code != 'en':
+        translator = QtTranslator(code, application)
         bundled = Path(__file__).resolve().parent / 'translations'
         system = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
-        if translator.load('qtbase_sk', str(bundled)) or translator.load('qtbase_sk', system):
+        filename = f'qtbase_{QT_CATALOGS.get(code, code)}'
+        if (translator.load(filename, str(bundled)) or translator.load(filename, system)
+                or not translator.isEmpty()):
             application.installTranslator(translator)
             application._qt_translator = translator
+    application.setLayoutDirection(Qt.LayoutDirection.RightToLeft if code == 'ar' else Qt.LayoutDirection.LeftToRight)

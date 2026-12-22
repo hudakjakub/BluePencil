@@ -10,7 +10,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication, QMessageBox
 import pymupdf
 
-from omnipdf.i18n import EN, configure_language, language
+from omnipdf.i18n import EN, LANGUAGES, catalog, configure_language, language
 from omnipdf.main import Editor
 
 
@@ -21,7 +21,10 @@ class LanguageTests(unittest.TestCase):
 
     def test_system_languages_and_standard_buttons(self):
         for language, open_label, save_label, print_label in [('sk', 'Otvoriť súbor (Ctrl+O)', 'Uložiť', 'Tlačiť (Ctrl+P)'),
-                                                               ('en', 'Open file (Ctrl+O)', 'Save', 'Print (Ctrl+P)')]:
+                                                               ('en', 'Open file (Ctrl+O)', 'Save', 'Print (Ctrl+P)'),
+                                                               ('de', 'Datei öffnen (Ctrl+O)', 'Speichern', 'Drucken (Ctrl+P)'),
+                                                               ('hi', 'फ़ाइल खोलें (Ctrl+O)', 'सहेजें', 'प्रिंट करें (Ctrl+P)'),
+                                                               ('id', 'Buka berkas (Ctrl+O)', 'Simpan', 'Cetak (Ctrl+P)')]:
             with self.subTest(language=language), patch('omnipdf.i18n.language', return_value=language):
                 configure_language(self.app)
                 window = Editor()
@@ -35,16 +38,29 @@ class LanguageTests(unittest.TestCase):
 
     def test_first_system_ui_language_and_fallback(self):
         with patch('omnipdf.i18n.QLocale') as locale:
-            for languages, expected in [(['sk-SK', 'en-US'], 'sk'), (['en-US', 'sk-SK'], 'en'), (['de-DE'], 'en'), ([], 'en')]:
+            for languages, expected in [(['sk-SK', 'en-US'], 'sk'), (['en-US', 'sk-SK'], 'en'),
+                                        (['de-DE'], 'de'), (['zh-Hans-CN'], 'zh'), (['pt_BR'], 'pt'),
+                                        (['sw-KE', 'fr-FR'], 'fr'), (['sw-KE'], 'en'), ([], 'en')]:
                 locale.system.return_value.uiLanguages.return_value = languages
                 self.assertEqual(language(), expected)
 
     def test_translation_placeholders_match(self):
         formatter = Formatter()
+        eu_languages = {'bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'ga', 'hr',
+                        'hu', 'it', 'lt', 'lv', 'mt', 'nl', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv'}
+        self.assertTrue(eu_languages <= LANGUAGES)
         for source, translation in EN.items():
             with self.subTest(source=source):
                 self.assertEqual({name for _, name, _, _ in formatter.parse(source) if name},
                                  {name for _, name, _, _ in formatter.parse(translation) if name})
+        for code in LANGUAGES - {'sk', 'en'}:
+            translations = catalog(code)
+            self.assertEqual(set(translations), set(EN.values()), code)
+            for source, translation in translations.items():
+                with self.subTest(language=code, source=source):
+                    self.assertTrue(translation.strip())
+                    self.assertEqual(sorted(name for _, name, _, _ in formatter.parse(source) if name),
+                                     sorted(name for _, name, _, _ in formatter.parse(translation) if name))
 
     def test_document_status_and_errors_in_both_languages(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,5 +1,11 @@
 # Using Omni PDF
 
+The interface follows your preferred Windows display language. If a translation
+is available for another preferred language, the app uses it; otherwise it uses
+English. The interface supports all 24 official EU languages as well as Arabic,
+Chinese (Simplified), Hindi, Indonesian, Japanese, Korean, Russian and Turkish.
+OCR uses the languages installed in Windows.
+
 ## Edit a document
 
 1. Open a PDF, JPG or PNG using the open button or by dragging a file into the window. The app asks what to do with unsaved changes before opening another document.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.23
+
+- Add all 24 official EU interface languages and eight additional languages, with automatic selection from Windows language preferences.
+- Preserve text when moving a selected area on a cropped, rotated PDF page.
+
 ## 0.1.22
 
 - Add a Microsoft Store MSIX build and use Store-managed updates for packaged installations.
