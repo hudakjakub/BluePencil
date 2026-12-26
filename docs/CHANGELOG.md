@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25
+
+- Document the GitHub Actions budget, artifact cleanup and release rules for future agents.
+
 ## 0.1.24
 
 - Reserve portable builds for manual runs and release tags, and expire temporary build artifacts after one day.
