@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24
+
+- Reserve portable builds for manual runs and release tags, and expire temporary build artifacts after one day.
+
 ## 0.1.23
 
 - Add all 24 official EU interface languages and eight additional languages, with automatic selection from Windows language preferences.

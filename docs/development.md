@@ -36,7 +36,7 @@ Set `RUN_WINDOWS_OCR=1` to run the integration test against the installed Window
 
 `VERSION` in `omnipdf/app_info.py` is the source of truth for the version number, in `MAJOR.MINOR.PATCH` format. Work on `main` in the private development repository. The public OmniPDF repository contains published source versions and existing portable releases. Temporary files, virtual environments, builds and personal documents are excluded from Git.
 
-GitHub Actions runs Windows tests on pushes to `main` and pull requests. Pushes to `main` and manual runs also build the portable EXE. A `vMAJOR.MINOR.PATCH` tag runs tests, verifies the portable app and its in-place updater, and publishes `OmniPDF-windows-x64.exe` as the release's sole uploaded asset. The tag must match `VERSION` exactly. Existing releases are preserved.
+GitHub Actions runs Windows tests on pull requests and public `main` code pushes. For direct pushes to private `main`, run the tests locally. To build a portable EXE on demand, run **CI / CD** manually. A `vMAJOR.MINOR.PATCH` tag runs tests, verifies the portable app and its in-place updater, and publishes `OmniPDF-windows-x64.exe` as the release's sole uploaded asset. The tag must match `VERSION` exactly. Temporary EXE and MSIX artifacts expire after one day. Published release downloads remain available.
 
 To publish a release, update `omnipdf/app_info.py` and `docs/CHANGELOG.md`, test the change, merge it into `main`, then create a tag:
 

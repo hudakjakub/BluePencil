@@ -64,3 +64,4 @@ jobs:
           name: OmniPDF-Store-x64
           path: build/store/OmniPDF-x64.msix
           if-no-files-found: error
+          retention-days: 1
