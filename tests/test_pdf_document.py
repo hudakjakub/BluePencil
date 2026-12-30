@@ -524,7 +524,7 @@ class PdfDocumentTests(unittest.TestCase):
         doc.close()
         pdf = PdfDocument(path)
         try:
-            with self.assertRaisesRegex(ValueError, 'Zakryte ho ikonou'):
+            with self.assertRaisesRegex(ValueError, 'Text nad obrázkom'):
                 pdf.delete_characters(0, pdf.characters(0)[:1])
             pdf.document[0].add_redact_annot((1, 1, 5, 5))
             with self.assertRaisesRegex(ValueError, 'existujúce redakcie'):
@@ -621,7 +621,7 @@ class PdfDocumentTests(unittest.TestCase):
         pdf = PdfDocument(path)
         try:
             span = pdf.spans(0)[0]
-            with self.assertRaisesRegex(ValueError, 'Zakryte ho ikonou'):
+            with self.assertRaisesRegex(ValueError, 'Text nad obrázkom'):
                 pdf.replace_text(0, span['bbox'], 'New', fontsize=12)
             self.assertIn('OCR', pdf.document[0].get_text())
         finally:

@@ -55,6 +55,15 @@ def manifest(name, publisher, publisher_display_name, display_name, version):
       <uap:VisualElements DisplayName={quoteattr(display_name)} Description="Local PDF editor for Windows"
           Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png"
           BackgroundColor="transparent"/>
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="bluepencilpdf">
+            <uap:SupportedFileTypes>
+              <uap:FileType>.pdf</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>
@@ -78,15 +87,30 @@ def makeappx_path():
     raise FileNotFoundError('Install the Windows SDK or set MAKEAPPX to makeappx.exe')
 
 
+def store_tile(size):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+
+    tile = QPixmap(size, size)
+    tile.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(tile)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor('#f0f5ff'))
+    painter.drawRoundedRect(tile.rect(), size * 0.21, size * 0.21)
+    icon = QIcon(str(ROOT / 'bluepencil' / 'assets' / 'blue-pencil-light.svg'))
+    icon.paint(painter, tile.rect())
+    painter.end()
+    return tile
+
+
 def pack_app(source, output, identity, packer):
-    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     if not (source / 'BluePencil.exe').is_file() or not (source / '_internal').is_dir():
         raise FileNotFoundError('Run scripts/build_windows.py --store-layout first')
     output.parent.mkdir(parents=True, exist_ok=True)
     app = QApplication.instance() or QApplication([])
-    icon = QIcon(str(ROOT / 'bluepencil' / 'assets' / 'blue-pencil-light.svg'))
     with tempfile.TemporaryDirectory(prefix='store-package-', dir=ROOT / 'build') as folder:
         stage = Path(folder)
         shutil.copytree(source, stage, dirs_exist_ok=True)
@@ -94,7 +118,7 @@ def pack_app(source, output, identity, packer):
         assets = stage / 'Assets'
         assets.mkdir()
         for filename, size in [('StoreLogo.png', 50), ('Square150x150Logo.png', 150), ('Square44x44Logo.png', 44)]:
-            if not icon.pixmap(size, size).save(str(assets / filename), 'PNG'):
+            if not store_tile(size).save(str(assets / filename), 'PNG'):
                 raise RuntimeError(f'Could not create {filename}')
         subprocess.run([str(packer), 'pack', '/d', str(stage), '/p', str(output), '/o', '/h', 'SHA256'], check=True)
 

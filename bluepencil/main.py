@@ -21,7 +21,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
-from bluepencil.pdf_document import PdfDocument, SignedPdfError, character_lines
+from bluepencil.pdf_document import PasswordRequired, PdfDocument, SignedPdfError, character_lines
+from bluepencil import tool_dialogs
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
 from bluepencil.i18n import _, configure_language
@@ -55,7 +56,7 @@ ERRORS = {
     'Text at this angle cannot be edited directly.': 'Text v tomto uhle nemožno upraviť priamo.',
     'Some characters in the replacement text cannot be rendered.': 'Niektoré znaky v náhradnom texte nemožno zobraziť.',
     'The original text could not be removed safely.': 'Pôvodný text sa nepodarilo bezpečne odstrániť.',
-    'The selected area overlaps neighboring text.': 'Okraj oblasti zasahuje do susedného textu. Označte celý text alebo zmenšite oblasť.',
+    'The selected area overlaps neighboring text.': 'Vybraná oblasť pretína text. Označte celý text alebo posuňte okraj výberu.',
     'The replacement text does not fit in the selected area.': 'Text sa nezmestí do oblasti. Zmenšite písmo alebo označte väčšiu oblasť.',
     'The original file cannot be overwritten.': 'Originál sa neprepisuje. Vyberte nový názov PDF.',
     'Choose a new output file; existing files cannot be overwritten.': 'Tento súbor už existuje. Vyberte nový názov PDF.',
@@ -819,6 +820,7 @@ class Editor(QMainWindow):
         self.ocr_timer.setSingleShot(True)
         self.ocr_timer.timeout.connect(self._start_next_ocr)
         self._searchable_progress = None
+        self._running_tool = False
         self._searchable_pages = deque()
         self._searchable_error = None
         self._thumbnail_icons = {}
@@ -961,6 +963,8 @@ class Editor(QMainWindow):
         self.searchable_action = self.app_menu.addAction(_('Uložiť ako prehľadávateľné PDF…'), lambda: self.save_copy(searchable=True))
         self.app_menu.addSeparator()
         self.app_menu.addAction(_('O aplikácii…'), self.show_about)
+        self.app_menu.addAction(_('Spracovanie dokumentov a súkromie…'),
+                                lambda: QDesktopServices.openUrl(QUrl(f'{PROJECT_URL}/blob/main/docs/privacy.md')))
         self.check_updates_action = self.app_menu.addAction(_('Skontrolovať aktualizácie…'), self.check_updates)
         self.auto_update_action = self.app_menu.addAction(_('Automatická kontrola aktualizácií'))
         self.auto_update_action.setCheckable(True)
@@ -980,8 +984,15 @@ class Editor(QMainWindow):
         self.file_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         row.addWidget(self.file_label, 1)
         self.open_button = self._tool_button(_('Otvoriť súbor (Ctrl+O)'), 'open', self.open_file, row)
-        self.save_button = self._tool_button(_('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)'), 'save', self.save_copy, row)
+        self.save_button = self._tool_button(_('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)'), 'save', self.save_copy, row,
+                                             button_class=QToolButton)
+        self.save_button.setFixedWidth(43)
+        self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        save_menu = QMenu(self.save_button)
+        save_menu.addAction(self.searchable_action)
+        self.save_button.setMenu(save_menu)
         self.print_button = self._tool_button(_('Tlačiť (Ctrl+P)'), 'print', self.print_document, row)
+        self.find_button = self._tool_button(_('Hľadať v dokumente') + ' (Ctrl+F)', 'find', self._open_find, row)
         self._toolbar_separator(row)
         self.undo_button = self._tool_button(_('Späť (Ctrl+Z)'), 'undo', self.undo, row)
         self.redo_button = self._tool_button(_('Dopredu (Ctrl+Y)'), 'redo', self.redo, row)
@@ -1180,7 +1191,7 @@ class Editor(QMainWindow):
         drop_zone = QFrame()
         self.drop_zone = drop_zone
         drop_zone.setObjectName('dropZone')
-        drop_zone.setMaximumWidth(680)
+        drop_zone.setFixedWidth(680)
         self.drop_effect = QGraphicsDropShadowEffect(drop_zone)
         self.drop_effect.setOffset(0, 0)
         self.drop_effect.setColor(QColor('#8ab4f8'))
@@ -1199,29 +1210,37 @@ class Editor(QMainWindow):
         self.drop_leave_timer.timeout.connect(lambda: self._set_drop_active(False))
         zone_layout = QVBoxLayout(drop_zone)
         zone_layout.setContentsMargins(36, 32, 36, 36)
-        headline = QLabel(_('Vaše PDF. Vaše úpravy.'))
+        headline = QLabel(_('Otvorte PDF alebo obrázok'))
         headline.setAlignment(Qt.AlignmentFlag.AlignCenter)
         headline.setObjectName('headline')
         headline.setWordWrap(True)
         zone_layout.addWidget(headline)
-        subtitle = QLabel(_('Pretiahnite sem PDF, sken alebo fotografiu.\nAlebo vyberte súbor z počítača.'))
+        subtitle = QLabel(_('Sem presuňte súbor PDF, JPG alebo PNG.'))
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle.setObjectName('subtitle')
         subtitle.setWordWrap(True)
         zone_layout.addWidget(subtitle)
+        for label in (headline, subtitle):
+            label.ensurePolished()
+            label.setMinimumHeight(label.heightForWidth(drop_zone.width() - 2 * (36 + 2)))
         empty_button = QPushButton(_('Vybrať súbor'))
         empty_button.setObjectName('primary')
         empty_button.setMinimumWidth(210)
         empty_button.clicked.connect(self.open_file)
         zone_layout.addWidget(empty_button, alignment=Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(drop_zone, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.tools_menu = tool_dialogs.build_tools(self, empty_layout)
+        self.app_menu.insertMenu(self.searchable_action, self.tools_menu)
+        self.tools_button = self._tool_button(_('Nástroje PDF'), 'tools', None, bar)
+        self.tools_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.tools_button.setMenu(self.tools_menu)
         empty_layout.addStretch()
         layout.addWidget(self.empty, 1)
         self.splitter.hide()
         self.setCentralWidget(root)
         empty_button.setFocus()
         self.statusBar().addPermanentWidget(QLabel(f'v{VERSION}'))
-        self.statusBar().showMessage(_('Pripravené. Spracovanie prebieha lokálne bez nahrávania súborov.'))
+        self.statusBar().showMessage(_('Dokumenty zostávajú v počítači.'))
         for keys, callback in [
             ('Ctrl+O', self.open_file), ('Ctrl+S', self.save_button.click),
             ('Ctrl+Shift+S', self.save_button.click), ('Ctrl+Z', self.undo),
@@ -1279,6 +1298,13 @@ class Editor(QMainWindow):
             painter.drawLine(5, 12, 19, 12)
             if symbol == 'plus':
                 painter.drawLine(12, 5, 12, 19)
+        elif symbol == 'tools':
+            for x in (3, 14):
+                for y in (3, 14):
+                    painter.drawRoundedRect(QRectF(x, y, 7, 7), 1.5, 1.5)
+        elif symbol == 'find':
+            painter.drawEllipse(QRectF(3, 3, 13, 13))
+            painter.drawLine(14, 14, 21, 21)
         elif symbol == 'fit':
             painter.drawRect(QRectF(6, 6, 12, 12))
             painter.drawLine(2, 4, 2, 20)
@@ -1351,7 +1377,7 @@ class Editor(QMainWindow):
         QMessageBox.warning(self, _('Akciu sa nepodarilo dokončiť'), message)
 
     def _busy(self):
-        return self._searchable_progress is not None or (self._update_pending and self.update_worker is not None)
+        return self._running_tool or self._searchable_progress is not None or (self._update_pending and self.update_worker is not None)
 
     def _has_editable_selection(self):
         return self.selection is not None and self.selection.get('kind') != 'area'
@@ -1410,7 +1436,8 @@ class Editor(QMainWindow):
         editable = ready and has_editable_selection
         self._set_editor_open(has_editable_selection)
         self.open_button.setEnabled(not self._busy())
-        for widget in (self.save_button, self.print_button, self.region_button, self.cover_button, self.minus_button, self.fit_button, self.plus_button, self.view):
+        self.tools_button.setEnabled(not self._busy())
+        for widget in (self.save_button, self.print_button, self.find_button, self.region_button, self.cover_button, self.minus_button, self.fit_button, self.plus_button, self.view):
             widget.setEnabled(has_pages)
         self.undo_button.setEnabled(ready and self.pdf.can_undo)
         self.redo_button.setEnabled(ready and self.pdf.can_redo)
@@ -1605,6 +1632,36 @@ class Editor(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
 
+    def run_tool(self, action, path=None):
+        if self._busy():
+            return
+        job = None
+        try:
+            job = tool_dialogs.prepare_job(self, action, path)
+            if not job:
+                return
+            self._running_tool = True
+            error = tool_dialogs.execute(self, job)
+            if error == 'signed':
+                if not self._confirm_signed_pdf():
+                    return
+                job.allow_signed = True
+                error = tool_dialogs.execute(self, job)
+            if error:
+                self._error(ValueError(error))
+                return
+            self.statusBar().showMessage(_('Uložené do {path}').format(path=job.target))
+        except Exception as exc:
+            self._error(exc)
+            return
+        finally:
+            if job is not None:
+                job.password = ''
+            self._running_tool = False
+            self._update_actions()
+        if action == 'unlock' and path is not None:
+            self.open_file(path=job.target)
+
     def open_file(self, checked=False, path=None):
         if self._busy() or not self._leave_document():
             return
@@ -1615,6 +1672,9 @@ class Editor(QMainWindow):
         try:
             try:
                 document = PdfDocument(path)
+            except PasswordRequired:
+                self.run_tool('unlock', path)
+                return
             except SignedPdfError:
                 if not self._confirm_signed_pdf():
                     return
@@ -1681,9 +1741,9 @@ class Editor(QMainWindow):
             self._update_actions()
             self._draw_find_hits()
             if not areas and self.pdf.page_versions[self.page_index].ocr is None:
-                self.statusBar().showMessage(_('Text tejto strany sa rozpozná automaticky. Môžete tiež pridať textové pole alebo zakryť oblasť.'))
+                self.statusBar().showMessage(_('Text sa rozpozná automaticky. Môžete tiež pridať textové pole alebo vybrať oblasť.'))
             else:
-                self.statusBar().showMessage(_('Strana {page} z {count}. Kliknutím alebo ťahaním vyberte text na úpravu. Kláves Delete vymaže výber.').format(page=self.page_index + 1, count=self.pdf.page_count))
+                self.statusBar().showMessage(_('Kliknite na text, ktorý chcete upraviť.'))
             if self._needs_ocr(self.page_index, native):
                 self.ocr_timer.start(0)
         except Exception as exc:
@@ -2106,7 +2166,7 @@ class Editor(QMainWindow):
             self.cover_button.setChecked(False)
         self.view.set_region_mode(enabled, click_to_insert=enabled)
         if self.pdf:
-            self.statusBar().showMessage(_('Kliknutím vložte textové pole alebo ho nakreslite ťahaním myši.') if enabled else _('Kliknite na text na strane.'))
+            self.statusBar().showMessage(_('Kliknutím vložte textové pole alebo ho nakreslite ťahaním myši.') if enabled else _('Kliknite na text, ktorý chcete upraviť.'))
 
     def _cover_toggled(self, enabled):
         if enabled:
@@ -2318,7 +2378,7 @@ class Editor(QMainWindow):
         self.edit_applied = True
         self.edit_error.hide()
         self._page_edited(index, previous_ocr, *self.selection.get('boxes', (self.selection['bbox'],)))
-        self.statusBar().showMessage(_('Náhľad sa automaticky aktualizoval. PDF uložíte tlačidlom Uložiť PDF.'))
+        self.statusBar().showMessage(_('Skontrolujte náhľad. Zmeny uložíte cez Ctrl+S.'))
         return True
 
     def delete_selection(self):
@@ -2541,7 +2601,7 @@ class Editor(QMainWindow):
         self._ocr_page_updated(worker)
         if self.pdf is worker.document and self.pdf.page_count and worker.version is self.pdf.page_versions[self.page_index]:
             self.render_page(refresh_thumbnails=False)
-            self.statusBar().showMessage(_('OCR dokončené: {count} oblastí zo skenu. Kliknite na text; rozpoznané údaje pred uložením skontrolujte.').format(count=len(areas)))
+            self.statusBar().showMessage(_('Počet rozpoznaných oblastí je {count}. Pred uložením skontrolujte text.').format(count=len(areas)))
 
     def _ocr_page_updated(self, worker):
         if self.pdf is worker.document and worker.version in self.pdf.page_versions:
@@ -2780,6 +2840,7 @@ QMenu::separator { height: 1px; background: #dbe4f1; margin: 4px 8px; }
 QComboBox QAbstractItemView { background: #ffffff; color: #263449; selection-background-color: #dce8fb; selection-color: #244674; }
 QPushButton { background: #ffffff; border: 1px solid #c8d4e5; border-radius: 5px; padding: 9px 14px; font-weight: 600; }
 QPushButton:hover { background: #edf4ff; border-color: #365f9e; }
+QPushButton#pdfTool { text-align: left; padding: 3px 9px; font-size: 13px; }
 QPushButton:checked { color: #244674; background: #dce8fb; border-color: #365f9e; }
 QPushButton#primary { color: #ffffff; background: #365f9e; border: 1px solid #365f9e; }
 QPushButton#primary:hover { background: #2b4e83; }
@@ -2818,7 +2879,7 @@ QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 QAbstractScrollArea::corner { background: #f0f4fa; border: none; }
 QSplitter::handle { background: #dbe4f1; width: 1px; }
 QStatusBar { background: #f8fafd; border-top: 1px solid #dbe4f1; color: #52647b; padding: 5px 12px; }
-#headline { font-size: 34px; font-weight: 600; padding: 15px; }
+#headline { font-size: 30px; font-weight: 600; padding: 10px; }
 #dropZone { border: 2px dashed #b4c2d5; border-radius: 8px; background: #ffffff; }
 #dropZone[dragActive="true"] { border-color: #365f9e; background: #edf4ff; }
 #subtitle { font-size: 16px; color: #52647b; padding-bottom: 25px; }
@@ -2879,6 +2940,10 @@ def smoke_test(application, output):
             editor.pdf.save_copy(Path(directory) / 'copy.pdf')
             pixmap = editor.pdf.render(0)
             result['pdf_render_ok'] = pixmap.width > 0 and 'New text' in editor.pdf.document[0].get_text()
+            from bluepencil.pdf_tools import Job, process
+            for action, suffix in (('word', '.docx'), ('slides', '.pptx')):
+                process(Job(action, [Path(directory) / 'copy.pdf'], Path(directory) / ('copy' + suffix)))
+            result['office_exports_ok'] = True
             editor.pdf.close()
             editor.pdf = None
             editor.close()
@@ -2941,4 +3006,6 @@ def main():
 
 
 if __name__ == '__main__':
+    from multiprocessing import freeze_support
+    freeze_support()
     sys.exit(main())

@@ -22,6 +22,9 @@ class StorePackagingTests(unittest.TestCase):
         self.assertEqual(app.attrib['Id'], 'BluePencil')
         self.assertEqual(app.attrib['Executable'], 'BluePencil.exe')
         self.assertEqual(app.find('uap:VisualElements', ns).attrib['DisplayName'], STORE_DISPLAY_NAME)
+        association = app.find("m:Extensions/uap:Extension[@Category='windows.fileTypeAssociation']/uap:FileTypeAssociation", ns)
+        self.assertIsNotNone(association)
+        self.assertEqual(association.findtext('uap:SupportedFileTypes/uap:FileType', namespaces=ns), '.pdf')
         self.assertEqual(root.find('m:Capabilities/rescap:Capability', ns).attrib['Name'], 'runFullTrust')
         resources = [resource.attrib['Language'] for resource in root.findall('m:Resources/m:Resource', ns)]
         self.assertEqual(resources[0], 'en-US')

@@ -24,6 +24,18 @@ Print with the printer button or **Ctrl+P**. The system print dialog offers a pr
 
 Other shortcuts: **Ctrl+O** opens a file, **Ctrl+Z** undoes, **Ctrl+Y** or **Ctrl+Shift+Z** redoes, **Ctrl++** or **Ctrl+=** zooms in, **Ctrl+-** zooms out, and **Ctrl+0** fits the page width.
 
+## PDF tools
+
+Pick a tool on the welcome screen, or open the four-square menu at the right end of the toolbar. When a document is open, the tools use the current pages, including unsaved edits. Unlock and PowerPoint to PDF ask for a separate file. Outputs always use new names.
+
+- **Merge PDFs** lets you drag files into order or move them with the arrow buttons.
+- **Split PDF** creates a folder with one file per page. Clear the checkbox and enter ranges such as `1–3, 5` for two files containing pages 1 through 3 and page 5.
+- **Compress PDF** first offers lossless compression. Select the image option to reduce high-resolution images to 150 dpi. If the result would be larger, the app leaves the folder unchanged.
+- **Lock PDF** saves a copy that needs a password to open. Keep the password somewhere safe. **Unlock PDF** saves a separate copy without a password. It requires a valid password and the owner's password for restricted documents.
+- **PDF to Word** exports editable text and pictures to DOCX. Layout can change. Scans and pages with obscured text may appear as pictures.
+- **PDF to PowerPoint** places an image of each page on its own PPTX slide. The text on these slides is part of the image.
+- **PowerPoint to PDF** needs Microsoft PowerPoint or LibreOffice installed locally. Use a PPTX file without macros, embedded objects or linked resources.
+
 ## Updates
 
 Microsoft Store installations receive updates through the Store.
@@ -40,5 +52,6 @@ If you are using a public release through v0.1.19, download the new portable EXE
 - A covered area uses a single background color and may stand out on a photograph, gradient or pattern.
 - OCR depends on the recognition languages installed in Windows. Straighten and crop scans or photographs before importing, and check recognized numbers.
 - The app does not recalculate totals or taxes.
-- Encrypted PDFs and files that prohibit editing are rejected. Digitally signed PDFs can be opened or inserted after confirmation; signature validity is not verified and changes invalidate the original signature.
+- If opening a PDF requires a password, the editor offers to save an unlocked copy. Digitally signed PDFs can be opened or inserted after confirmation. The editor does not verify signatures. Changes invalidate the original signature.
+- Use the selection tool for visual edits only. It does not securely redact confidential information.
 - Pages with unapplied redaction annotations cannot be edited.

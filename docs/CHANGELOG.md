@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.29
+
+- Merge PDFs in a chosen order, split files by page or range, and compress PDFs with optional image downsampling.
+- Protect a copy with a password or save an unlocked copy with the required password.
+- Export editable text to Word and page images to PowerPoint. Convert PPTX files to PDF using a local installation of PowerPoint or LibreOffice.
+- Keep adjacent text and image edges intact when moving, resizing or deleting a selection. Improve Arabic and Hindi text shaping, search and copying.
+- Put Find, searchable PDF export and document tools on the toolbar. Fit the welcome screen in all 32 languages.
+- Register the Store app in Open with for PDF files, improve tile contrast and link to the privacy policy.
+
 ## 0.1.28
 
 - Omit the local build path and debugging symbols from the Windows print component in release packages.

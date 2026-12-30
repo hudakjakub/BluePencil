@@ -42,6 +42,14 @@ and notices from the build packages are included in the application bundle.
 https://github.com/microsoft/WindowsAppSDK
 https://github.com/dotnet/runtime
 
+## Office export
+
+Blue Pencil creates Word documents with [python-docx](https://github.com/python-openxml/python-docx)
+and presentations with [python-pptx](https://github.com/scanny/python-pptx).
+The distribution also includes lxml, Pillow, XlsxWriter and typing_extensions.
+Their license texts are in the bundled licenses directory. Microsoft PowerPoint
+and LibreOffice are optional programs installed separately by the user.
+
 ## PyInstaller
 
 PyInstaller is a build tool under GPL v2 or later with its bootloader exception,
