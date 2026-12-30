@@ -15,7 +15,7 @@ from .tool_dialogs import (
     home_button, tool_icon, tool_settings,
 )
 from .tool_result import ToolResult, result_icon
-from .transitions import prepare_transition
+from .transitions import prepare_slide, prepare_transition
 
 
 class DropZone(QWidget):
@@ -328,6 +328,7 @@ class HomeTools(QWidget):
         play(self.detail)
 
     def _choose_format(self):
+        reveal = prepare_slide(self.detail, forward=False) if self.form else None
         self._title('converter')
         self.change.hide()
         if self.form:
@@ -335,6 +336,8 @@ class HomeTools(QWidget):
         self.choices.show()
         selected = self.form.action if self.form else 'word'
         self.choices.buttons[selected].setFocus()
+        if reveal:
+            reveal()
 
     def _discard_form(self):
         if self.form:
@@ -359,6 +362,7 @@ class HomeTools(QWidget):
         self.form.pick.setFocus()
 
     def _switch_format(self, action):
+        reveal = prepare_slide(self.detail)
         previous = self.form
         if previous and previous.action == action:
             self.choices.hide()
@@ -366,16 +370,19 @@ class HomeTools(QWidget):
             self._title(action)
             previous.show()
             previous.pick.setFocus()
-            return
-        paths = previous.sources() if previous else []
-        folder = previous.folder if previous else None
-        self._set_form(action)
-        self.form.folder = folder
-        self.form._fit_destination()
-        self.form.set_files(paths)
+        else:
+            paths = previous.sources() if previous else []
+            folder = previous.folder if previous else None
+            self._set_form(action)
+            self.form.folder = folder
+            self.form._fit_destination()
+            self.form.set_files(paths)
+        reveal()
 
     def _reset(self):
+        reveal = prepare_slide(self.detail, forward=False)
         self._set_form(self.form.action)
+        reveal()
 
     def collapse(self, *, animate=True):
         if self.running or not self.key:

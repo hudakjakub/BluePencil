@@ -18,6 +18,7 @@ from bluepencil.app_info import APP_NAME
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
 from bluepencil.tool_dialogs import Options, TOOLS, compression_summary, file_size
+from bluepencil.transitions import _Slide
 
 
 class EditorTests(unittest.TestCase):
@@ -100,6 +101,27 @@ class EditorTests(unittest.TestCase):
                 self.assertTrue(window.empty.isVisible())
                 window.back_button.click()
                 self.assertEqual(window.pdf.page_count, 3)
+
+    def test_home_is_left_of_the_document_and_split_workspace(self):
+        w = self.window
+        self.assertEqual(w.back_button.icon().pixmap(24, 24).toImage(),
+                         w.next_button.icon().pixmap(24, 24).toImage())
+
+        def check_slide(forward):
+            layer, = [item for item in w.centralWidget().findChildren(_Slide) if item.isVisible()]
+            self.assertEqual(layer.animation.endValue(), 1.0 if forward else 0.0)
+            layer.animation.setCurrentTime(layer.animation.duration())
+
+        with patch('bluepencil.transitions._motion_allowed', return_value=True):
+            w.home_button.click()
+            check_slide(False)
+            w.back_button.click()
+            check_slide(True)
+            w.run_tool('split')
+            check_slide(True)
+            w.split_panel.home_button.click()
+            check_slide(False)
+            self.assertTrue(w.on_home)
 
     def test_home_and_back_preserve_draft_history_and_document_context(self):
         window = self.window

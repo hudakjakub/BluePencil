@@ -26,7 +26,7 @@ from bluepencil import tool_dialogs
 from bluepencil.split_view import SplitPanel
 from bluepencil.recent import RecentFiles
 from bluepencil.fonts import available_families, resolve_font
-from bluepencil.transitions import prepare_transition
+from bluepencil.transitions import prepare_slide
 from bluepencil.home_tools import DropZone, HomeTools
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
@@ -1244,7 +1244,8 @@ class Editor(QMainWindow):
         self._menu_button(top, self.home_menu).setObjectName('homeMenu')
         top.addStretch()
         self.back_button = QPushButton(_('Späť k dokumentu'))
-        self.back_button.setIcon(self.previous_button.icon())
+        self.back_button.setIcon(self.next_button.icon())
+        self.back_button.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.back_button.clicked.connect(self.resume_document)
         self.back_button.hide()
         top.addWidget(self.back_button)
@@ -1816,7 +1817,11 @@ class Editor(QMainWindow):
     def show_home(self):
         if self._busy() or self.on_home:
             return
-        reveal = prepare_transition(self.centralWidget(), self.view.viewport(), expanding=False)
+        reveal = prepare_slide(self.centralWidget(), forward=False)
+        self._show_home()
+        reveal()
+
+    def _show_home(self):
         self.on_home = True
         self.auto_apply_timer.stop()
         self._close_find()
@@ -1828,7 +1833,6 @@ class Editor(QMainWindow):
         self._update_actions()
         self.back_button.setFocus()
         self.statusBar().showMessage(_('Dokumenty zostávajú v počítači.'))
-        reveal(self.drop_zone)
 
     def _show_document(self):
         self.on_home = False
@@ -1840,7 +1844,7 @@ class Editor(QMainWindow):
     def resume_document(self):
         if self._busy() or not self.on_home or self.pdf is None:
             return
-        reveal = prepare_transition(self.centralWidget(), self.drop_zone)
+        reveal = prepare_slide(self.centralWidget())
         self._show_document()
         self._update_actions()
         self.statusBar().clearMessage()
@@ -1851,7 +1855,7 @@ class Editor(QMainWindow):
         else:
             self.view.setFocus()
         self._queue_scroll_sync()
-        reveal(self.view.viewport())
+        reveal()
 
     def _open_split(self, path=None):
         current = not self.on_home and self.pdf is not None and path is None
@@ -1881,6 +1885,7 @@ class Editor(QMainWindow):
             if not current:
                 pdf.close()
             raise
+        reveal = prepare_slide(self.centralWidget())
         self.split_panel = panel
         panel.cancelled.connect(self._close_split)
         panel.home_requested.connect(lambda: self._close_split(to_home=True))
@@ -1895,28 +1900,32 @@ class Editor(QMainWindow):
         panel.grid.setFocus()
         self.statusBar().clearMessage()
         self._update_actions()
+        reveal()
 
-    def _close_split(self, *, to_home=False):
+    def _close_split(self, *, to_home=False, animate=True):
         panel = self.split_panel
         if panel is None or self._running_tool:
             return
+        if animate:
+            reveal = prepare_slide(self.centralWidget(), forward=False)
         self.split_panel = None
         panel.hide()
         if panel.grid.pdf is not self.pdf:
             panel.grid.pdf.close()
         panel.deleteLater()
-        if to_home and not self.on_home:
-            self.show_home()
-            return
         if self.on_home:
             self.empty.show()
             if to_home:
                 self.home_tools.collapse(animate=False)
+            self._update_actions()
+        elif to_home:
+            self._show_home()
         else:
             self._show_document()
-        self._update_actions()
-        if not self.on_home:
+            self._update_actions()
             self.view.setFocus()
+        if animate:
+            reveal()
 
     def _export_split(self):
         panel = self.split_panel
@@ -2010,7 +2019,7 @@ class Editor(QMainWindow):
             if self.ocr_worker:
                 self.ocr_worker.requestInterruption()
             self.pdf.close()
-        reveal = prepare_transition(self.centralWidget(), self.drop_zone)
+        reveal = prepare_slide(self.centralWidget()) if self.on_home else None
         self.pdf = document
         self.thumbnails.blockSignals(True)
         self.add_pdf_item = None
@@ -2028,7 +2037,8 @@ class Editor(QMainWindow):
         self.render_page(fit=True, scroll=True)
         self._restart_find()
         self._update_pagination()
-        reveal(self.view.viewport())
+        if reveal:
+            reveal()
         if document.recovered:
             self.statusBar().showMessage(_('Štruktúra PDF bola obnovená. Pred uložením skontrolujte strany.'))
 
@@ -3118,7 +3128,7 @@ class Editor(QMainWindow):
             event.ignore()
             return
         if self.split_panel is not None:
-            self._close_split()
+            self._close_split(animate=False)
         if self._update_pending and self.update_worker is not None:
             self.update_worker.requestInterruption()
             self._update_pending = False

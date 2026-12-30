@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.49
+
+- Slide the document, Split PDF and converter settings in from the right. Return to Home or the previous screen from the left.
+- Point the Back to document arrow to the right and respect the system preference for reduced motion.
+
 ## 0.1.48
 
 - Use the same menu icon in the editor and on Home. Keep the active file name in the Windows title bar and remove it from the toolbars.
