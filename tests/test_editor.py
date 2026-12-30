@@ -1224,6 +1224,45 @@ class EditorTests(unittest.TestCase):
         header = home_menu.parentWidget()
         self.assertFalse(any(self.source.name in label.text() for label in header.findChildren(QLabel)))
 
+    def test_save_hover_enlarges_only_the_icon_and_keeps_both_click_targets(self):
+        w = self.window
+        save = w.save_button
+        menu = save.menu()
+        width = w.open_button.width()
+        origin = save.width() - width if save.isRightToLeft() else 0
+        primary = QPoint(origin + width // 2, save.height() // 2)
+        arrow = QPoint(7 if origin else save.width() - 7, primary.y())
+
+        def icon_height():
+            image = save.grab().toImage()
+            scale = image.devicePixelRatio()
+            pixels = [y for y in range(image.height())
+                      for x in range(round(origin * scale), round((origin + width) * scale))
+                      if (color := image.pixelColor(x, y)).alpha() > 128 and color.red() < 155]
+            return (max(pixels) - min(pixels) + 1) / scale
+
+        QTest.mouseMove(w.open_button)
+        QTest.qWait(200)
+        before = icon_height()
+        position = save.geometry()
+        QTest.mouseMove(save, primary)
+        QTest.qWait(200)
+        self.assertGreater(icon_height(), before + 1)
+        self.assertEqual(save.geometry(), position)
+        QTest.mouseMove(w.print_button)
+        QTest.qWait(200)
+        self.assertEqual(icon_height(), before)
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')) as save_as:
+            QTest.mouseClick(save, Qt.MouseButton.LeftButton, pos=primary)
+            save_as.assert_called_once()
+            opened = []
+            menu.aboutToShow.connect(lambda: opened.append(True))
+            QTest.mouseClick(save, Qt.MouseButton.LeftButton, pos=arrow)
+            self.assertEqual(opened, [True])
+            self.assertTrue(menu.isVisible())
+            menu.close()
+            save_as.assert_called_once()
+
     def test_classic_toolbar_actions_and_zoom(self):
         window = self.window
         buttons = (window.open_button, window.save_button, window.print_button, window.undo_button,

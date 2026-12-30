@@ -809,7 +809,12 @@ class ToolbarButton(QToolButton):
         state = QIcon.State.On if self.isChecked() else QIcon.State.Off
         pixmap = self.icon().pixmap(self.size(), self.devicePixelRatioF(), mode, state)
         size = self.iconSize().width() + self._hover.currentValue()
-        rect = QRectF((self.width() - size) / 2, (self.height() - size) / 2, size, size)
+        center = QRectF(self.rect()).center()
+        if self.popupMode() == QToolButton.ToolButtonPopupMode.MenuButtonPopup:
+            arrow = self.style().subControlRect(QStyle.ComplexControl.CC_ToolButton, option,
+                                                QStyle.SubControl.SC_ToolButtonMenu, self)
+            center.setX(center.x() + (arrow.width() if self.isRightToLeft() else -arrow.width()) / 2)
+        rect = QRectF(center.x() - size / 2, center.y() - size / 2, size, size)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.drawPixmap(rect, pixmap, QRectF(pixmap.rect()))
 
@@ -1111,8 +1116,7 @@ class Editor(QMainWindow):
             self.auto_update_action.setVisible(False)
         self._menu_button(row, self.app_menu).setObjectName('brand')
         self.open_button = self._tool_button('Otvoriť súbor (Ctrl+O)', 'open', self.open_file, row)
-        self.save_button = self._tool_button('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)', 'save', self.save_copy, row,
-                                             button_class=QToolButton)
+        self.save_button = self._tool_button('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)', 'save', self.save_copy, row)
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         save_menu = QMenu(self.save_button)
         self._menu_action(save_menu, 'Uložiť PDF', lambda: self.save_copy())
@@ -1470,11 +1474,8 @@ class Editor(QMainWindow):
             self._edit_row.addWidget(self.home_button)
         # Center Save in the same 28 px as Open, with a separate area for the arrow.
         arrow_width = 15
-        arrow_side = 'left' if rtl else 'right'
         self.save_button.setFixedWidth(self.open_button.width() + arrow_width)
-        self.save_button.setStyleSheet(
-            f'QToolButton {{ padding-{arrow_side}: {arrow_width + 2}px; }} '
-            f'QToolButton::menu-button {{ width: {arrow_width}px; }}')
+        self.save_button.setStyleSheet(f'QToolButton::menu-button {{ width: {arrow_width}px; }}')
 
     def _menu_button(self, layout, menu):
         button = self._tool_button('Ponuka aplikácie {name}', 'menu', None, layout)

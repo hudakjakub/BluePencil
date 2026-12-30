@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.52
+
+- Enlarge the Save icon on hover like the other toolbar icons. The arrow for save options stays in place.
+
 ## 0.1.51
 
 - Choose a language from the menu on Home or in the editor. Blue Pencil switches immediately, remembers your choice and lets you switch back to the Windows setting.
