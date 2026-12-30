@@ -988,14 +988,6 @@ class Editor(QMainWindow):
         toolbar_layout.setHorizontalSpacing(8)
         row = QHBoxLayout()
         row.setSpacing(3)
-        brand = ToolbarButton()
-        brand.setObjectName('brand')
-        brand.setIcon(QIcon(str(APP_ICON_LIGHT)))
-        brand.setIconSize(QSize(22, 22))
-        brand.setFixedSize(32, 32)
-        brand.setAutoRaise(True)
-        brand.setToolTip(_('Ponuka aplikácie {name}').format(name=APP_NAME))
-        brand.setAccessibleName(_('Ponuka aplikácie {name}').format(name=APP_NAME))
         self.app_menu = QMenu(self)
         self.tool_actions = tool_dialogs.add_tool_actions(self)
         self.app_menu.addSeparator()
@@ -1014,15 +1006,7 @@ class Editor(QMainWindow):
         if self.store_managed:
             self.check_updates_action.setVisible(False)
             self.auto_update_action.setVisible(False)
-        brand.setMenu(self.app_menu)
-        brand.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        row.addWidget(brand)
-        self.file_label = QLabel()
-        self.file_label.setObjectName('filename')
-        self.file_label.setMinimumWidth(80)
-        self.file_label.setMaximumWidth(160)
-        self.file_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        row.addWidget(self.file_label, 1)
+        self._menu_button(row, self.app_menu).setObjectName('brand')
         self.open_button = self._tool_button(_('Otvoriť súbor (Ctrl+O)'), 'open', self.open_file, row)
         self.save_button = self._tool_button(_('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)'), 'save', self.save_copy, row,
                                              button_class=QToolButton)
@@ -1089,7 +1073,6 @@ class Editor(QMainWindow):
         toolbar_layout.setColumnMinimumWidth(2, side_width)
         toolbar_layout.setColumnStretch(0, 1)
         toolbar_layout.setColumnStretch(2, 1)
-        self.file_label.hide()
         layout.addWidget(tools)
 
         self.find_bar = QFrame(root)
@@ -1258,16 +1241,8 @@ class Editor(QMainWindow):
         header.setFixedHeight(52)
         top = QHBoxLayout(header)
         top.setContentsMargins(12, 6, 18, 6)
-        menu_button = self._tool_button(brand.accessibleName(), 'menu', None, top)
-        menu_button.setFixedSize(34, 34)
-        menu_button.setIconSize(QSize(21, 21))
-        menu_button.setMenu(self.home_menu)
-        menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._menu_button(top, self.home_menu).setObjectName('homeMenu')
         top.addStretch()
-        self.active_filename = QLabel(textFormat=Qt.TextFormat.PlainText)
-        self.active_filename.setObjectName('filename')
-        self.active_filename.setMaximumWidth(360)
-        top.addWidget(self.active_filename)
         self.back_button = QPushButton(_('Späť k dokumentu'))
         self.back_button.setIcon(self.previous_button.icon())
         self.back_button.clicked.connect(self.resume_document)
@@ -1381,6 +1356,15 @@ class Editor(QMainWindow):
         layout.addSpacing(4)
         layout.addWidget(line)
         layout.addSpacing(4)
+
+    def _menu_button(self, layout, menu):
+        label = _('Ponuka aplikácie {name}').format(name=APP_NAME)
+        button = self._tool_button(label, 'menu', None, layout)
+        button.setFixedSize(32, 32)
+        button.setIconSize(QSize(21, 21))
+        button.setMenu(menu)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        return button
 
     def _tool_button(self, label, symbol, callback, layout, *, button_class=ToolbarButton):
         pixmap = QPixmap(24, 24)
@@ -1595,13 +1579,9 @@ class Editor(QMainWindow):
         self.font_down.setEnabled(editable and self.font_size.currentData() > 4)
         self.white_background.setEnabled(editable and not self.selection.get('insert_only', False))
         self._update_pagination()
-        dirty = bool(self.pdf and self.pdf.dirty) or self.pending
-        if self.on_home and self.pdf:
-            name = ('* ' if dirty else '') + self.pdf.source.name
-            self.active_filename.setText(self.active_filename.fontMetrics().elidedText(
-                name, Qt.TextElideMode.ElideMiddle, self.active_filename.maximumWidth()))
-            self.active_filename.setToolTip(str(self.pdf.source))
-        title = f'{self.pdf.source.name} — {APP_NAME}' if self.pdf else APP_NAME
+        document = self.split_panel.grid.pdf if self.split_panel else self.pdf
+        dirty = document is self.pdf and (bool(document and document.dirty) or self.pending)
+        title = f'{document.source.name} — {APP_NAME}' if document else APP_NAME
         self.setWindowTitle(f'{"* " if dirty else ""}{title}')
 
     def _font_step_button(self, step):
@@ -2042,9 +2022,6 @@ class Editor(QMainWindow):
         self.selection = None
         self.pending = False
         self._show_document()
-        self.file_label.setText(document.source.name)
-        self.file_label.setToolTip(str(document.source))
-        self.file_label.show()
         self.page_index = 0
         self.view.reset_document()
         self.clear_selection()
@@ -3184,7 +3161,6 @@ QToolTip { background: #ffffff; color: #263449; border: 1px solid #c8d4e5; paddi
 #findStatus { color: #52647b; font-size: 12px; padding-left: 6px; }
 #toolbarSeparator { background: #d5e0ef; }
 #muted { color: #52647b; }
-#filename { color: #5f6f85; }
 #paneltitle { font-size: 21px; font-weight: 600; }
 #editorPanel { background: #ffffff; }
 #thumbnails { background: #f5f8fd; border: none; border-right: 1px solid #dbe4f1; }

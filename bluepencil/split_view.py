@@ -5,7 +5,7 @@ from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
-    QSizePolicy, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from .i18n import _
@@ -232,12 +232,7 @@ class SplitPanel(QWidget):
         title = QLabel(_('Rozdeliť PDF'))
         title.setObjectName('splitTitle')
         header.addWidget(title)
-        name = QLabel(pdf.source.name, textFormat=Qt.TextFormat.PlainText)
-        name.setToolTip(str(pdf.source))
-        name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        name.setObjectName('muted')
-        header.addSpacing(8)
-        header.addWidget(name, 1)
+        header.addStretch()
         self.reset = QPushButton(_('Obnoviť'))
         self.reset.setObjectName('splitReset')
         self.separate = QPushButton(_('Každú stranu uložiť zvlášť'))

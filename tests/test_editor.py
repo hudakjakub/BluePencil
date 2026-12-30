@@ -14,6 +14,7 @@ from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QToolButton
 
+from bluepencil.app_info import APP_NAME
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
 from bluepencil.tool_dialogs import Options, TOOLS, compression_summary, file_size
@@ -186,13 +187,17 @@ class EditorTests(unittest.TestCase):
 
     def test_splitting_another_file_from_home_keeps_the_open_document(self):
         window = self.window
+        other = self.root / 'other.pdf'
+        other.write_bytes(self.source.read_bytes())
         window.delete_page()
         window.home_button.click()
-        with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(self.source), 'PDF')):
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(other), 'PDF')):
             window.run_tool('split')
             window.home_tools.form.pick.click()
         self.assertEqual(window.split_panel.grid.count(), 2)
+        self.assertEqual(window.windowTitle(), f'{other.name} — {APP_NAME}')
         window.split_panel.cancel.click()
+        self.assertEqual(window.windowTitle(), f'* {self.source.name} — {APP_NAME}')
         self.assertTrue(window.empty.isVisible())
         self.assertEqual(window.home_tools.key, 'split')
         QTest.keyClick(window, Qt.Key.Key_Escape)
@@ -1182,13 +1187,28 @@ class EditorTests(unittest.TestCase):
         self.app.processEvents()
         self.assertEqual(window.width(), 950)
 
+    def test_document_name_stays_in_title_and_both_menus_use_the_same_icon(self):
+        w = self.window
+        self.assertEqual(w.windowTitle(), f'{self.source.name} — {APP_NAME}')
+        self.assertFalse(any(self.source.name in label.text() for label in w.toolbar.findChildren(QLabel)))
+        editor_menu = w.toolbar.findChild(QToolButton, 'brand')
+        w.show_home()
+        home_menu = w.empty.findChild(QToolButton, 'homeMenu')
+        self.assertIs(editor_menu.menu(), w.app_menu)
+        self.assertIs(home_menu.menu(), w.home_menu)
+        self.assertFalse(editor_menu.icon().isNull())
+        self.assertEqual(editor_menu.iconSize(), home_menu.iconSize())
+        self.assertEqual(editor_menu.icon().pixmap(24, 24).toImage(), home_menu.icon().pixmap(24, 24).toImage())
+        header = home_menu.parentWidget()
+        self.assertFalse(any(self.source.name in label.text() for label in header.findChildren(QLabel)))
+
     def test_classic_toolbar_actions_and_zoom(self):
         window = self.window
         buttons = (window.open_button, window.save_button, window.print_button, window.undo_button,
                    window.redo_button, window.previous_button, window.next_button,
                    window.region_button, window.cover_button, window.minus_button,
                    window.plus_button, window.fit_button, window.pages_button)
-        toolbar = window.file_label.parentWidget()
+        toolbar = window.toolbar
         self.assertEqual(toolbar.height(), 46)
         self.assertTrue(all(button.parentWidget() is toolbar for button in buttons))
         self.assertTrue(all(button.text() == '' for button in buttons))

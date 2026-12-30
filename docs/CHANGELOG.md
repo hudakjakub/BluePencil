@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.48
+
+- Use the same menu icon in the editor and on Home. Keep the active file name in the Windows title bar and remove it from the toolbars.
+- Show the correct file name when splitting a different PDF while an edited document is open.
+
 ## 0.1.47
 
 - Hide compression presets above the size of the selected PDF. Keep custom limits and lossless compression available for small files.
