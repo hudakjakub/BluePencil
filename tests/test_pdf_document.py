@@ -390,8 +390,10 @@ class PdfDocumentTests(unittest.TestCase):
                     original = next(span for span in pdf.spans(0) if span['text'] == prices[1])
                     box = pymupdf.Rect(original['bbox'])
                     chars = [char for char in pdf.characters(0) if box.contains(char['bbox'])] if dragged else None
-                    pdf.replace_text(0, box, 'CZK15,115.00', fontsize=size, characters=chars)
-                    changed = next(span for span in pdf.spans(0) if span['text'] == 'CZK15,115.00')
+                    # Change the number of digits. Matched Arial and Helvetica
+                    # have nearly identical widths for equal-length prices.
+                    pdf.replace_text(0, box, 'CZK1,115.00', fontsize=size, characters=chars)
+                    changed = next(span for span in pdf.spans(0) if span['text'] == 'CZK1,115.00')
                     updated = pymupdf.Rect(changed['bbox'])
                     self.assertGreater(abs(box.width - updated.width), 1)
                     self.assertAlmostEqual(changed['origin'][1], original['origin'][1], delta=0.02)
@@ -762,6 +764,20 @@ class PdfDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.pdf._undo), 1)
         self.assertTrue(self.pdf.undo())
         self.assertIn(span['text'], self.pdf.document[0].get_text())
+
+    def test_matching_and_overriding_fonts_persists_distinct_faces(self):
+        pdf = self.pdf
+        for span, family in zip(pdf.spans(0), (None, 'Times New Roman')):
+            pdf.replace_text(0, span['bbox'], span['text'], fontsize=12, font_family=family)
+        target = self.root / 'faces.pdf'
+        pdf.save_copy(target)
+        reopened = PdfDocument(target)
+        try:
+            names = {s['text']: s['font'] for s in reopened.spans(0)}
+        finally:
+            reopened.close()
+        self.assertIn('Arial', names['Old text'])
+        self.assertIn('TimesNewRoman', names['Neighbor'])
 
     def test_manual_font_size_expands_into_clear_space_and_preserves_neighbors(self):
         span = self.pdf.spans(0)[0]

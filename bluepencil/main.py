@@ -25,6 +25,7 @@ from bluepencil.pdf_document import PasswordRequired, PdfDocument, SignedPdfErro
 from bluepencil import tool_dialogs
 from bluepencil.split_view import SplitPanel
 from bluepencil.recent import RecentFiles
+from bluepencil.fonts import available_families, resolve_font
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
 from bluepencil.i18n import _, configure_language
@@ -1147,6 +1148,14 @@ class Editor(QMainWindow):
         self.edit_error.setStyleSheet('color: #b42318;')
         self.edit_error.hide()
         form.addWidget(self.edit_error)
+        self.font_family = QComboBox()
+        self.font_family.setObjectName('fontFamily')
+        self.font_family.setAccessibleName(_('Písmo'))
+        self.font_family.setFixedHeight(32)
+        self.font_family.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.font_family.addItem(_('Automaticky'), None)
+        self.font_family.currentIndexChanged.connect(self._font_changed)
+        form.addWidget(self.font_family)
         formatting = QHBoxLayout()
         formatting.setSpacing(12)
         self.font_size = QComboBox()
@@ -1157,7 +1166,7 @@ class Editor(QMainWindow):
         for size in (4, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72, 96):
             self.font_size.addItem(f'{size} pt', size)
         self.font_size.setCurrentIndex(self.font_size.findData(11))
-        self.font_size.currentIndexChanged.connect(self._font_size_changed)
+        self.font_size.currentIndexChanged.connect(self._font_changed)
         picker = QHBoxLayout()
         picker.setSpacing(3)
         picker.addWidget(self.font_size)
@@ -1537,6 +1546,7 @@ class Editor(QMainWindow):
         self.text.setEnabled(ready and self.selection is not None)
         self.text.setReadOnly(not editable)
         self.cancel_button.setEnabled(ready and self.selection is not None)
+        self.font_family.setEnabled(editable)
         self.font_size.setEnabled(editable)
         self.font_up.setEnabled(editable and self.font_size.currentData() < 96)
         self.font_down.setEnabled(editable and self.font_size.currentData() > 4)
@@ -1575,14 +1585,29 @@ class Editor(QMainWindow):
             self.font_size.insertItem(index, f'{size:g} pt', size)
         self.font_size.setCurrentIndex(index)
         self.font_size.blockSignals(False)
-        self._font_size_changed(initial=initial)
+        self._font_changed(initial=initial)
 
-    def _font_size_changed(self, *, initial=False):
+    def _font_changed(self, *, initial=False):
         if not self._has_editable_selection():
             return
+        original = self.selection.get('font', '')
+        if initial:
+            self.font_family.blockSignals(True)
+            if self.font_family.count() == 1:
+                for family in available_families():
+                    self.font_family.addItem(family, family)
+            self.font_family.setCurrentIndex(0)
+            self.font_family.blockSignals(False)
+        face = resolve_font(self.font_family.currentData(), original, self.selection.get('flags', 0))
+        if initial:
+            self.font_family.setItemText(0, f"{_('Automaticky')} · {face.family}")
+            self.font_family.setToolTip(_('Pôvodné písmo: {font}').format(font=original) if original else _('Písmo'))
         # Changing the plain text document's default keeps the caret, selection and typing history.
         document = self.text.document()
         font = document.defaultFont()
+        font.setFamilies([face.family])
+        font.setBold(face.bold)
+        font.setItalic(face.italic)
         font.setPointSizeF(self.font_size.currentData())
         document.setDefaultFont(font)
         if initial:
@@ -2519,6 +2544,8 @@ class Editor(QMainWindow):
             'text': '\n'.join(''.join(char['text'] for char in line) for _, line in lines),
             'size': characters[0]['size'],
             'color': characters[0]['color'],
+            'font': characters[0].get('font', ''),
+            'flags': characters[0].get('flags', 0),
         })
 
     def select_region(self, bbox):
@@ -2621,7 +2648,8 @@ class Editor(QMainWindow):
                 self.font_size.currentData(), self.selection.get('color', 0),
                 self.white_background.isChecked(), update_previous=self.edit_applied,
                 insert_only=self.selection.get('insert_only', False),
-                characters=self.selection.get('characters'), exact_size=self.selection.get('exact_size', False))
+                characters=self.selection.get('characters'), exact_size=self.selection.get('exact_size', False),
+                font_family=self.font_family.currentData())
         except Exception as exc:
             self.edit_error.setText(_(ERRORS.get(str(exc), str(exc))))
             self.edit_error.show()
@@ -3119,7 +3147,7 @@ QToolButton#closeToHome:hover, QToolButton#closeToHome:focus { background: #dce8
 QToolButton#closeToHome:pressed { background: #c7dbf8; }
 QTextEdit, QLineEdit, QComboBox { background: #ffffff; border: 1px solid #c8d4e5; border-radius: 5px; padding: 8px; selection-background-color: #c7dbf8; }
 QLineEdit:focus { border-color: #365f9e; }
-QComboBox#fontSize { padding: 2px 6px; }
+QComboBox#fontSize, QComboBox#fontFamily { padding: 2px 6px; }
 QToolButton#fontStep { padding: 0; background: #f0f4fa; border: 1px solid #c8d4e5; border-radius: 3px; }
 QToolButton#fontStep:hover { background: #dce8fb; border-color: #365f9e; }
 QToolButton#fontStep:pressed { background: #c7dbf8; }

@@ -20,6 +20,8 @@ Click **×** at the top right of the editor toolbar to go Home. The same button 
 4. Click the **T** tool to add a text box. Click once for a default-sized box or drag to choose its size, then start typing. Use the dashed rectangle tool to move, resize or delete an area. Press **Escape** to return to editing the text in its new position.
 5. Text on scanned pages and photographs is recognized in the background. Check recognized text before saving.
 
+**Automatic** shows the local font chosen for the selection. Hover over the list to see the name stored in the PDF. Blue Pencil matches that name and style to an installed TrueType font that allows editing and embedding. If it cannot find a match, it uses a similar family. New text boxes and scans start with Segoe UI. Choose another font to change the whole field. The next selection starts on Automatic again. Some scripts and missing characters use fallback fonts.
+
 The left sidebar shows page thumbnails. Click a thumbnail to navigate, or use **Ctrl+click** and **Shift+click** to select multiple pages. Drag selected thumbnails to reorder them. The page management menu offers actions such as rotating, duplicating and deleting pages. Use the **+** card to append another PDF; it remains available even after deleting the last page.
 
 Use **Ctrl+F** to find text across the document. Press **Enter** or **F3** for the next match, **Shift+F3** for the previous match, and **Escape** to close search. The app can also save a searchable PDF with an invisible text layer for scanned pages.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.37
+
+- Match the original font automatically or choose an installed font for the entire text field. Keep a single undo step while adjusting the result.
+- Preserve spaces, hyphens and column alignment when copying or editing text in common Windows fonts.
+
 ## 0.1.36
 
 - Use the top-right × to return Home from the editor, Split PDF, tool options or the built-in print preview. The current PDF and unsaved edits stay open.

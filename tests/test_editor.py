@@ -661,6 +661,42 @@ class EditorTests(unittest.TestCase):
             QTest.keyClick(window.view, key, modifier)
             self.assertIn('Edited', window.pdf.document[0].get_text())
 
+    def test_font_picker_matches_selection_and_applies_to_the_whole_field(self):
+        w = self.window
+        w.select_range([c for c in w.pdf.characters(0) if c['line'] == 0])
+        self.assertIsNone(w.font_family.currentData())
+        self.assertIn('Arial', w.font_family.currentText())
+        self.assertIn('Helvetica', w.font_family.toolTip())
+        self.assertFalse(w.pdf.can_undo)
+        w.font_family.setCurrentIndex(w.font_family.findData('Times New Roman'))
+        self.assertFalse(w.pending)
+        self.assertIn('Times New Roman', w.text.document().defaultFont().families())
+        def invoice():
+            return next(s for s in w.pdf.spans(0) if s['text'] == 'INVOICE 12345')
+
+        self.assertIn('TimesNewRoman', invoice()['font'])
+        w.font_up.click()
+        self.assertEqual(invoice()['size'], 21)
+        self.assertIn('TimesNewRoman', invoice()['font'])
+        w.font_family.setCurrentIndex(0)
+        self.assertIn('Arial', invoice()['font'])
+        w.undo()
+        self.assertFalse(w.pdf.can_undo)
+        self.assertEqual(invoice()['font'], 'Helvetica')
+
+    def test_empty_box_font_choice_is_local_and_keeps_multiline_text_editable(self):
+        w = self.window
+        w.select_text(dict(text='', bbox=(10, 210, 340, 310), size=14, insert_only=True))
+        w.font_family.setCurrentIndex(w.font_family.findData('Courier New'))
+        self.assertFalse(w.pdf.dirty)
+        w.text.setPlainText('First line\nA-B')
+        self.assertTrue(w.apply_change())
+        spans = [s for s in w.pdf.spans(0) if s['text'] in ('First line', 'A-B')]
+        self.assertEqual(len(spans), 2)
+        self.assertTrue(all('CourierNew' in s['font'] for s in spans))
+        w.select_text(w.pdf.spans(0)[0])
+        self.assertIsNone(w.font_family.currentData())
+
     def test_font_arrows_resize_the_whole_field_immediately_and_undo_once(self):
         window = self.window
         span = window.pdf.spans(0)[0]
