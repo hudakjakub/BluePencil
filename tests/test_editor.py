@@ -12,7 +12,7 @@ import pymupdf
 from PySide6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton
+from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QListWidget, QMessageBox, QPushButton
 
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
@@ -806,7 +806,7 @@ class EditorTests(unittest.TestCase):
             for entry, (key, label) in zip(actions[:len(TOOLS)], TOOLS.items(), strict=True):
                 self.assertEqual(entry.text(), _(label))
                 self.assertIsNone(entry.menu())
-                self.assertEqual(entry.isEnabled(), key not in ('presentation', 'unlock'))
+                self.assertEqual(entry.isEnabled(), key not in ('presentation', 'images', 'unlock'))
                 if entry.isEnabled():
                     entry.trigger()
                     run.assert_called_once_with(key)
@@ -821,7 +821,7 @@ class EditorTests(unittest.TestCase):
         self.assertFalse(actions['split'].isEnabled())
         self.assertTrue(actions['merge'].isEnabled())
         with patch('bluepencil.tool_dialogs.prepare_job') as prepare:
-            for key in ('split', 'unlock', 'presentation'):
+            for key in ('split', 'unlock', 'presentation', 'images'):
                 window.run_tool(key)
             prepare.assert_not_called()
         window.delete_page()
@@ -833,9 +833,65 @@ class EditorTests(unittest.TestCase):
         self.assertTrue(actions['split'].isEnabled())
         window.open_file(path=self.root / 'scan.png')
         self.assertEqual({name for name, action in actions.items() if action.isEnabled()},
-                         {'merge', 'compress', 'word', 'slides', 'lock'})
+                         {'merge', 'compress', 'word', 'slides', 'lock', 'jpg', 'png', 'converter'})
         window.duplicate_page()
         self.assertTrue(actions['split'].isEnabled())
+
+    def test_converter_exports_current_pages_and_honors_resolution_and_cancel(self):
+        w = self.window
+        w.duplicate_page()
+        (self.root / 'invoice_jpg').mkdir()
+        def choose(dialog):
+            buttons = {b.property('action'): b for b in dialog.findChildren(QPushButton, 'pdfTool')}
+            if buttons:
+                self.assertEqual({key for key, b in buttons.items() if b.isEnabled()},
+                                 {'word', 'slides', 'jpg', 'png'})
+                buttons['jpg'].click()
+            else:
+                dpi = dialog.findChild(QComboBox, 'imageDpi')
+                self.assertEqual(dpi.currentData(), 150)
+                dpi.setCurrentIndex(dpi.findData(96))
+                dialog.submit.click()
+            return dialog.result()
+
+        with patch.object(Options, 'exec', choose), patch.object(QFileDialog, 'getExistingDirectory',
+                                                                 return_value=str(self.root)):
+            w.run_tool('converter')
+        files = sorted((self.root / 'invoice_jpg_2').glob('*.jpg'))
+        self.assertEqual(len(files), 3)
+        self.assertEqual(pymupdf.Pixmap(str(files[0])).width, 667)
+        self.assertTrue(w.pdf.dirty)
+        with patch.object(Options, 'exec', return_value=0), patch.object(w, '_execute_job') as execute:
+            w.run_tool('converter')
+            execute.assert_not_called()
+
+    def test_home_image_conversion_uses_thumbnail_order_and_preserves_draft(self):
+        w = self.window
+        w.duplicate_page()
+        w.show_home()
+        jpg = self.root / 'photo.jpg'
+        w.pdf.document[0].get_pixmap(clip=(0, 0, 60, 30)).save(jpg)
+        target = self.root / 'album.pdf'
+
+        def arrange(dialog):
+            files = dialog.findChild(QListWidget, 'inputFiles')
+            self.assertEqual(files.count(), 2)
+            self.assertFalse(files.item(1).icon().isNull())
+            next(b for b in dialog.findChildren(QPushButton) if b.text() == '↑').click()
+            self.assertEqual(files.item(0).text(), jpg.name)
+            dialog.submit.click()
+            return dialog.result()
+
+        with patch.object(QFileDialog, 'getOpenFileNames', return_value=([str(self.root / 'scan.png'), str(jpg)], '')), \
+                patch.object(Options, 'exec', arrange), \
+                patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'PDF')):
+            w.run_tool('images')
+        with pymupdf.open(target) as album:
+            self.assertEqual(album.page_count, 2)
+            self.assertAlmostEqual(album[0].rect.width / album[0].rect.height, 2)
+            self.assertLess(album[1].rect.width, album[1].rect.height)
+        self.assertIn(str(target), self.settings.value('recent/pdfFiles'))
+        self.assertTrue(w.on_home and w.pdf.dirty)
 
     def test_welcome_tools_can_pick_inputs_and_pause_while_processing(self):
         window = Editor()

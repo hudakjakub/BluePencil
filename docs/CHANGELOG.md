@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.38
+
+- Choose Word, PowerPoint or an image format in PDF Converter. Convert the open document with its latest edits or select files from Home.
+- Arrange JPG and PNG images into a single PDF. Export each PDF page to a separate JPG or PNG with a choice of resolution.
+
 ## 0.1.37
 
 - Match the original font automatically or choose an installed font for the entire text field. Keep a single undo step while adjusting the result.

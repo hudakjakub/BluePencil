@@ -3,9 +3,9 @@ import multiprocessing
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QIcon, QImageReader, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QPushButton, QProgressBar, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -14,13 +14,17 @@ from .pdf_tools import Job, run_worker
 
 
 TOOLS = {
-    'merge': 'Spojiť PDF', 'split': 'Rozdeliť PDF', 'compress': 'Komprimovať PDF',
-    'word': 'PDF do Wordu', 'slides': 'PDF do PowerPointu', 'presentation': 'PowerPoint do PDF',
+    'merge': 'Spojiť PDF', 'split': 'Rozdeliť PDF', 'compress': 'Komprimovať PDF', 'converter': 'Prevodník PDF',
+    'word': 'PDF do Wordu', 'slides': 'PDF do PowerPointu', 'jpg': 'PDF do JPG', 'png': 'PDF do PNG',
+    'images': 'JPG do PDF', 'presentation': 'PowerPoint do PDF',
     'lock': 'Zamknúť PDF', 'unlock': 'Odomknúť PDF',
 }
 HINTS = {
     'word': 'Text môžete upraviť. Rozloženie sa môže zmeniť.',
     'slides': 'Každá strana sa uloží ako obrázok na samostatnej snímke.',
+    'jpg': 'Každá strana sa uloží ako samostatný obrázok JPG.',
+    'png': 'Každá strana sa uloží ako samostatný obrázok PNG.',
+    'images': 'Potiahnutím zmeňte poradie obrázkov. Každý obrázok bude na samostatnej strane.',
     'presentation': 'Vyžaduje sa PowerPoint alebo LibreOffice.',
 }
 
@@ -32,6 +36,7 @@ def tool_icon(action):
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.scale(2, 2)
     color = QColor({'word': '#225bb4', 'slides': '#b44929', 'presentation': '#b44929',
+                    'jpg': '#79529e', 'png': '#167582', 'images': '#79529e',
                     'lock': '#08776e', 'unlock': '#08776e'}.get(action, '#365f9e'))
     painter.setPen(QPen(color, 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
     if action in ('lock', 'unlock'):
@@ -43,6 +48,21 @@ def tool_icon(action):
     elif action == 'word':
         painter.drawRoundedRect(QRectF(7, 3, 19, 26), 2, 2)
         painter.drawPolyline([QPoint(11, 11), QPoint(13, 21), QPoint(16, 14), QPoint(19, 21), QPoint(22, 11)])
+    elif action == 'converter':
+        for _side in range(2):
+            painter.drawLine(4, 10, 28, 10)
+            painter.drawPolyline([QPoint(22, 4), QPoint(28, 10), QPoint(22, 16)])
+            painter.translate(32, 32)
+            painter.rotate(180)
+    elif action in ('images', 'jpg', 'png'):
+        painter.drawRoundedRect(QRectF(4, 3, 24, 17), 2, 2)
+        painter.drawEllipse(QRectF(8, 7, 4, 4))
+        painter.drawPolyline([QPoint(5, 19), QPoint(11, 14), QPoint(15, 17), QPoint(21, 10), QPoint(28, 17)])
+        if action != 'images':
+            painter.translate(32, 0)
+            painter.scale(-1, 1)
+        painter.drawLine(8, 26, 24, 26)
+        painter.drawPolyline([QPoint(20, 23), QPoint(24, 26), QPoint(20, 29)])
     elif action in ('slides', 'presentation'):
         painter.drawRoundedRect(QRectF(4, 5, 24, 17), 2, 2)
         painter.drawLine(16, 22, 16, 28)
@@ -82,7 +102,7 @@ def tool_available(editor, action):
     pdf = editor.pdf
     if editor.on_home or pdf is None:
         return True  # The welcome screen lets each tool pick its own input.
-    if not pdf.page_count or action == 'presentation':
+    if not pdf.page_count or action in ('images', 'presentation'):
         return False
     if action == 'split':
         return pdf.page_count > 1
@@ -110,19 +130,25 @@ def add_tool_actions(editor):
     return actions
 
 
+def _tool_button(key, entry):
+    button = QPushButton(entry.icon(), entry.text())
+    button.setObjectName('pdfTool')
+    button.setProperty('action', key)
+    button.setIconSize(QSize(22, 22))
+    button.setMinimumHeight(52)
+    button.setEnabled(entry.isEnabled())
+    entry.enabledChanged.connect(button.setEnabled)
+    button.setToolTip(entry.toolTip())
+    return button
+
+
 def build_tool_grid(actions, empty_layout):
     grid = QGridLayout()
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setSpacing(10)
-    for index, entry in enumerate(actions):
-        button = QPushButton(entry.text())
-        button.setObjectName('pdfTool')
-        button.setIcon(entry.icon())
-        button.setIconSize(QSize(22, 22))
-        button.setMinimumHeight(52)
+    for index, (key, entry) in enumerate(zip(TOOLS, actions, strict=True)):
+        button = _tool_button(key, entry)
         button.clicked.connect(entry.trigger)
-        entry.enabledChanged.connect(button.setEnabled)
-        button.setToolTip(entry.toolTip())
         grid.addWidget(button, index // 4, index % 4)
         grid.setColumnStretch(index % 4, 1)
     block = QWidget()
@@ -182,27 +208,76 @@ class Options(QDialog):
         return widget
 
 
-def _merge(parent, paths):
-    dialog = Options(parent, 'merge')
+def choose_conversion(editor):
+    dialog = Options(editor, 'converter')
+    dialog.heading.setText(_('Vyberte formát'))
+    dialog.submit.setDefault(False)
+    dialog.submit.hide()
+    choices = dialog.add(QWidget())
+    grid = QGridLayout(choices)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setSpacing(10)
+    selected = None
+
+    def choose(key):
+        nonlocal selected
+        selected = key
+        dialog.accept()
+
+    actions = dict(zip(TOOLS, editor.tool_actions, strict=True))
+    for index, key in enumerate(('word', 'slides', 'jpg', 'png', 'images', 'presentation')):
+        button = _tool_button(key, actions[key])
+        button.clicked.connect(lambda checked=False, action=key: choose(action))
+        grid.addWidget(button, index // 2, index % 2)
+        grid.setColumnStretch(index % 2, 1)
+        if index == 0:
+            button.setFocus()
+    return selected if dialog.exec() else None
+
+
+def _image_thumbnail(path):
+    reader = QImageReader(str(path), b'png' if path.suffix.lower() == '.png' else b'jpeg')
+    reader.setAutoDetectImageFormat(False)
+    reader.setAutoTransform(True)
+    size = reader.size()
+    if size.isEmpty():
+        return QIcon()
+    preview = size.scaled(QSize(128, 128), Qt.AspectRatioMode.KeepAspectRatio)
+    reader.setScaledSize(preview.expandedTo(QSize(1, 1)))
+    return QIcon(QPixmap.fromImage(reader.read()))
+
+
+def _arrange_files(parent, action, paths, pattern):
+    dialog = Options(parent, action)
+    images = action == 'images'
+    if images:
+        dialog.heading.setText(_(HINTS[action]))
     files = dialog.add(QListWidget())
+    files.setObjectName('inputFiles')
     files.setDragDropMode(QListWidget.DragDropMode.InternalMove)
-    files.setMinimumSize(450, 180)
+    files.setMinimumSize(450, 280 if images else 180)
+    if images:
+        files.setIconSize(QSize(64, 64))
+        files.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
 
     def add_items(items):
         for path in items:
             item = QListWidgetItem(path.name)
             item.setToolTip(str(path))
             item.setData(Qt.ItemDataRole.UserRole, path)
+            if images:
+                item.setIcon(_image_thumbnail(path))
             files.addItem(item)
         files.setCurrentRow(files.count() - 1)
 
     def add_more():
-        names, _filter = QFileDialog.getOpenFileNames(dialog, _('Pridať súbory'), '', 'PDF (*.pdf)')
-        add_items(map(Path, names))
+        names, _filter = QFileDialog.getOpenFileNames(dialog, _('Pridať súbory'), '', pattern)
+        if names:
+            add_items(map(Path, names))
 
     def move(offset):
         row = files.currentRow()
-        if 0 <= row + offset < files.count():
+        if row >= 0 and 0 <= row + offset < files.count():
             files.insertItem(row + offset, files.takeItem(row))
             files.setCurrentRow(row + offset)
 
@@ -224,11 +299,13 @@ def _merge(parent, paths):
         row.addWidget(button)
     row.addStretch()
     dialog.add(controls)
-    dialog.submit.setToolTip(_('Vyberte aspoň dva súbory PDF.'))
+    minimum = 1 if images else 2
+    dialog.submit.setToolTip(_('Na konverziu vyberte obrázok JPG alebo PNG.') if images else _('Vyberte aspoň dva súbory PDF.'))
     dialog.submit.setEnabled(False)
     for signal in (files.model().rowsInserted, files.model().rowsRemoved):
-        signal.connect(lambda *args: dialog.submit.setEnabled(files.count() > 1))
+        signal.connect(lambda *args: dialog.submit.setEnabled(files.count() >= minimum))
     add_items(paths)
+    files.setFocus()
     if not dialog.exec():
         return []
     return [files.item(i).data(Qt.ItemDataRole.UserRole) for i in range(files.count())]
@@ -237,7 +314,21 @@ def _merge(parent, paths):
 def _options(parent, job, source):
     dialog = Options(parent, job.action)
     dialog.heading.setText(source.name)
-    if job.action == 'compress':
+    if job.action in ('jpg', 'png'):
+        dialog.add(QLabel(_(HINTS[job.action]), wordWrap=True))
+        label = dialog.add(QLabel(_('Rozlíšenie')))
+        dpi = dialog.add(QComboBox())
+        dpi.setObjectName('imageDpi')
+        dpi.setAccessibleName(label.text())
+        label.setBuddy(dpi)
+        for value in (96, 150, 300):
+            dpi.addItem(f'{value} dpi', value)
+        dpi.setCurrentIndex(dpi.findData(150))
+        dpi.setFocus()
+        if dialog.exec():
+            job.dpi = dpi.currentData()
+            return True
+    elif job.action == 'compress':
         smaller = dialog.add(QCheckBox(_('Zmenšiť aj veľké obrázky (150 dpi)')))
         if dialog.exec():
             job.downsample = smaller.isChecked()
@@ -274,33 +365,62 @@ def _options(parent, job, source):
     return False
 
 
-def split_job(editor, pdf, ranges):
-    source = pdf.source
-    folder = QFileDialog.getExistingDirectory(editor, _(TOOLS['split']), str(source.parent))
+def _output_folder(editor, action, source):
+    folder = QFileDialog.getExistingDirectory(editor, _(TOOLS[action]), str(source.parent))
     if not folder:
         return None
-    target = Path(folder) / (source.stem + '_split')
+    base = f'{source.stem}_{action}'
+    target = Path(folder) / base
     index = 2
     while target.exists():
-        target = Path(folder) / f'{source.stem}_split_{index}'
+        target = Path(folder) / f'{base}_{index}'
         index += 1
+    return target
+
+
+def split_job(editor, pdf, ranges):
+    target = _output_folder(editor, 'split', pdf.source)
+    if target is None:
+        return None
     return Job('split', [pdf.document.tobytes()], target, ranges=ranges)
+
+
+def _output_file(editor, action, source):
+    suffix = {'word': '.docx', 'slides': '.pptx'}.get(action, '.pdf')
+    default = source.with_suffix(suffix)
+    if default == source or default.exists():
+        default = source.with_name(f'{source.stem}_{action}{suffix}')
+    index = 2
+    while default.exists():
+        default = source.with_name(f'{source.stem}_{action}_{index}{suffix}')
+        index += 1
+    name, _filter = QFileDialog.getSaveFileName(
+        editor, _(TOOLS[action]), str(default), f'{suffix[1:].upper()} (*{suffix})',
+        options=QFileDialog.Option.DontConfirmOverwrite)
+    if not name:
+        return None
+    return Path(name if name.lower().endswith(suffix) else name + suffix)
 
 
 def prepare_job(editor, action, path=None):
     if action == 'unlock' and path is None and not editor.on_home and editor.pdf is not None:
         path = editor.pdf.source
     current = (not editor.on_home and editor.pdf and editor.pdf.page_count and path is None
-               and action not in ('unlock', 'presentation'))
+               and action not in ('unlock', 'presentation', 'images'))
     if current and editor.pending and not editor.apply_change():
         return None
     title = _(TOOLS[action])
-    if action == 'merge':
+    if action in ('merge', 'images'):
         paths = [editor.pdf.source] if current else []
-        names, _filter = QFileDialog.getOpenFileNames(editor, title, '', 'PDF (*.pdf)')
-        if not names:
-            return None
-        paths = _merge(editor, paths + [Path(name) for name in names])
+        pattern = _('Obrázky (*.jpg *.jpeg *.png)') if action == 'images' else 'PDF (*.pdf)'
+        if action == 'images' and path is not None:
+            paths.append(Path(path))
+        else:
+            names, _filter = QFileDialog.getOpenFileNames(editor, title, '', pattern)
+            if not names:
+                return None
+            paths.extend(map(Path, names))
+        paths = _arrange_files(editor, action, paths, pattern)
         if not paths:
             return None
     elif current:
@@ -315,22 +435,13 @@ def prepare_job(editor, action, path=None):
         paths = [Path(name)]
     source = paths[0]
     job = Job(action, paths, source)
-    if action in ('compress', 'lock', 'unlock') and not _options(editor, job, source):
+    if action in ('compress', 'lock', 'unlock', 'jpg', 'png') and not _options(editor, job, source):
         return None
-    suffix = {'word': '.docx', 'slides': '.pptx'}.get(action, '.pdf')
-    default = source.with_suffix(suffix)
-    if default == source or default.exists():
-        default = source.with_name(f'{source.stem}_{action}{suffix}')
-    index = 2
-    while default.exists():
-        default = source.with_name(f'{source.stem}_{action}_{index}{suffix}')
-        index += 1
-    name, _filter = QFileDialog.getSaveFileName(
-        editor, title, str(default), f'{suffix[1:].upper()} (*{suffix})',
-        options=QFileDialog.Option.DontConfirmOverwrite)
-    if not name:
+    target = (_output_folder(editor, action, source) if action in ('jpg', 'png')
+              else _output_file(editor, action, source))
+    if target is None:
         return None
-    job.target = Path(name if name.lower().endswith(suffix) else name + suffix)
+    job.target = target
     if current and editor.pdf.source in paths:
         # A saved copy need not match the file that the editor originally opened.
         snapshot = editor.pdf.document.tobytes()

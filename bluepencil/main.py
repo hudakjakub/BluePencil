@@ -1904,6 +1904,10 @@ class Editor(QMainWindow):
         if self._busy() or (path is None and not tool_dialogs.tool_available(self, action)):
             return
         try:
+            if action == 'converter':
+                action = tool_dialogs.choose_conversion(self)
+                if not action:
+                    return
             if action == 'split':
                 self._open_split(path)
                 return
@@ -1928,7 +1932,7 @@ class Editor(QMainWindow):
                 self._error(ValueError(error))
                 return
             self.statusBar().showMessage(_('Uložené do {path}').format(path=job.target))
-            if job.action in ('merge', 'compress', 'lock', 'unlock', 'presentation'):
+            if job.action in ('merge', 'compress', 'lock', 'unlock', 'presentation', 'images'):
                 self.recent.remember(job.target)
             return True
         except Exception as exc:

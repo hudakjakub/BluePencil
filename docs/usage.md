@@ -36,6 +36,9 @@ Other shortcuts: **Ctrl+O** opens a file, **Ctrl+Z** undoes, **Ctrl+Y** or **Ctr
 
 Pick a tool on the welcome screen or click the Blue Pencil icon at the top left. In the editor, tools use the current pages, including unsaved edits. Unavailable tools appear grey. Split requires at least two pages. Unlock works on the protected original. Choose PowerPoint to PDF from the welcome screen. Outputs always use new names.
 
+- **PDF Converter** brings together the Word, PowerPoint, JPG and PNG tools. All conversions run locally.
+- **JPG to PDF** on Home accepts JPG, JPEG and PNG files. Drag the thumbnails into order or use the arrows. Each picture becomes one page.
+- **PDF to JPG** and **PDF to PNG** export numbered images into a new folder. Choose 96, 150 or 300 dpi. Large pages are scaled down to stay within 24 megapixels and 10,000 pixels per side.
 - **Merge PDFs** lets you drag files into order or move them with the arrow buttons.
 - **Split PDF** shows every page of the open document. Click the scissors after a page to start a new file, or click again to remove that cut. Click a page to leave it out or bring it back. Each thumbnail shows its output file number. **Save each page separately** adds every cut and **Reset** starts over. With the grid focused, use the arrow keys to navigate, Space to toggle a cut and Enter to toggle a page. You can also edit **Page ranges** directly. For example, `1–3, 5` creates two PDFs. Repeated or out-of-order ranges can be edited in the field. Choose **Split PDF** and a destination for the new folder, or press Escape to cancel.
 - **Compress PDF** first offers lossless compression. Select the image option to reduce high-resolution images to 150 dpi. If the result would be larger, the app leaves the folder unchanged.
