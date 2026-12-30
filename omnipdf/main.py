@@ -956,7 +956,7 @@ class Editor(QMainWindow):
         brand.setFixedSize(32, 32)
         brand.setAutoRaise(True)
         brand.setToolTip(f'{APP_NAME} {VERSION}')
-        brand.setAccessibleName(_('Ponuka aplikácie Omni PDF'))
+        brand.setAccessibleName(_('Ponuka aplikácie {name}').format(name=APP_NAME))
         self.app_menu = QMenu(self)
         self.searchable_action = self.app_menu.addAction(_('Uložiť ako prehľadávateľné PDF…'), lambda: self.save_copy(searchable=True))
         self.app_menu.addSeparator()
@@ -2683,9 +2683,9 @@ class Editor(QMainWindow):
             return
         self._update_pending = True
         release, executable = self.ready_update
-        message = _('Aktualizovať prenosnú aplikáciu Omni PDF na verziu {version} a reštartovať ju? Súbor EXE sa nahradí na pôvodnom mieste. Pred reštartom budete môcť uložiť rozpracované PDF.')
+        message = _('Aktualizovať prenosnú aplikáciu {name} na verziu {version} a reštartovať ju? Súbor EXE sa nahradí na pôvodnom mieste. Pred reštartom budete môcť uložiť rozpracované PDF.')
         answer = QMessageBox.question(self, _('Aktualizácia je pripravená'),
-            message.format(version=release.version),
+            message.format(name=APP_NAME, version=release.version),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if answer != QMessageBox.StandardButton.Yes or self._busy() or not self._leave_document():
             self._update_pending = False
@@ -2899,7 +2899,7 @@ def smoke_test(application, output):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Omni PDF editor')
+    parser = argparse.ArgumentParser(description=f'{APP_NAME} PDF editor')
     parser.add_argument('file', nargs='?')
     parser.add_argument('--smoke-test', action='store_true')
     parser.add_argument('--output')

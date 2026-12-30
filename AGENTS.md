@@ -1,4 +1,4 @@
-# Omni PDF development
+# Blue Pencil development
 
 ## GitHub Actions budget
 

@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "Página del PDF. Haz clic o arrastra para seleccionar texto y editarlo.",
   "Append PDF — click or drop a PDF here": "Añadir PDF al final: haz clic o arrastra un PDF aquí",
   "Append PDF to document": "Añadir PDF al documento",
-  "Omni PDF application menu": "Menú de Omni PDF",
+  "{name} application menu": "Menú de {name}",
   "About…": "Acerca de…",
   "Check for updates…": "Buscar actualizaciones…",
   "Automatic update checks": "Buscar actualizaciones automáticamente",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Editor de PDF para Windows.</p><p>Copyright © 2026 hudakjakub y colaboradores.<br>GNU AGPL v3. Sin garantía. Puedes modificar y redistribuir este programa según la licencia.</p><p><a href=\"{url}/tree/{ref}\">Código fuente</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licencia</a></p>",
   "{name} {version} is up to date.": "{name} {version} está actualizado.",
   "Version {version} is available. Open the release page?": "La versión {version} está disponible. ¿Abrir la página de la versión?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "¿Actualizar Omni PDF portátil a la versión {version} y reiniciar? El EXE se reemplazará en su carpeta actual. Podrás guardar tu trabajo antes de reiniciar.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "¿Actualizar {name} portátil a la versión {version} y reiniciar? El EXE se reemplazará en su carpeta actual. Podrás guardar tu trabajo antes de reiniciar.",
   "The portable update could not be started. Try the update again.": "No se pudo iniciar la actualización portátil. Inténtalo de nuevo."
 }

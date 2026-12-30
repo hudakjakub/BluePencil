@@ -7,9 +7,10 @@ from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
 import pymupdf
 
+from omnipdf.app_info import APP_NAME
 from omnipdf.i18n import EN, LANGUAGES, catalog, configure_language, language
 from omnipdf.main import Editor
 
@@ -30,6 +31,8 @@ class LanguageTests(unittest.TestCase):
                 window = Editor()
                 box = QMessageBox()
                 box.setStandardButtons(QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel)
+                self.assertEqual(window.windowTitle(), APP_NAME)
+                self.assertIn(APP_NAME, window.findChild(QToolButton, 'brand').accessibleName())
                 self.assertEqual(window.open_button.toolTip(), open_label)
                 self.assertEqual(window.print_button.toolTip(), print_label)
                 self.assertEqual(box.button(QMessageBox.StandardButton.Save).text().replace('&', ''), save_label)

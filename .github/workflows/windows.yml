@@ -110,5 +110,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create $env:TAG release/OmniPDF-windows-x64.exe --verify-tag --title "Omni PDF" --generate-notes
+          gh release create $env:TAG release/OmniPDF-windows-x64.exe --verify-tag --title "Blue Pencil" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Release creation failed; existing releases and assets are never overwritten.' }

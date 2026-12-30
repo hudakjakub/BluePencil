@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "PDF पृष्ठ। संपादन के लिए पाठ पर क्लिक करें या खींचकर चुनें।",
   "Append PDF — click or drop a PDF here": "PDF अंत में जोड़ें — क्लिक करें या PDF यहाँ छोड़ें",
   "Append PDF to document": "दस्तावेज़ में PDF जोड़ें",
-  "Omni PDF application menu": "Omni PDF ऐप मेनू",
+  "{name} application menu": "{name} ऐप मेनू",
   "About…": "परिचय…",
   "Check for updates…": "अपडेट की जाँच करें…",
   "Automatic update checks": "अपडेट की स्वचालित जाँच",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Windows के लिए PDF संपादक।</p><p>Copyright © 2026 hudakjakub और योगदानकर्ता।<br>GNU AGPL v3। कोई वारंटी नहीं। लाइसेंस के अनुसार आप इस प्रोग्राम को बदल और पुनर्वितरित कर सकते हैं।</p><p><a href=\"{url}/tree/{ref}\">स्रोत कोड</a> · <a href=\"{url}/blob/{ref}/LICENSE\">लाइसेंस</a></p>",
   "{name} {version} is up to date.": "{name} {version} नवीनतम संस्करण है।",
   "Version {version} is available. Open the release page?": "संस्करण {version} उपलब्ध है। रिलीज़ पृष्ठ खोलें?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "पोर्टेबल Omni PDF को संस्करण {version} में अपडेट करके फिर शुरू करें? EXE को उसी फ़ोल्डर में बदला जाएगा। दोबारा शुरू करने से पहले काम सहेज सकेंगे।",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "पोर्टेबल {name} को संस्करण {version} में अपडेट करके फिर शुरू करें? EXE को उसी फ़ोल्डर में बदला जाएगा। दोबारा शुरू करने से पहले काम सहेज सकेंगे।",
   "The portable update could not be started. Try the update again.": "पोर्टेबल अपडेट शुरू नहीं हो सका। फिर प्रयास करें।"
 }

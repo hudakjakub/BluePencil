@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "Página do PDF. Clique ou arraste para selecionar o texto a editar.",
   "Append PDF — click or drop a PDF here": "Anexar PDF — clique ou solte um PDF aqui",
   "Append PDF to document": "Anexar PDF ao documento",
-  "Omni PDF application menu": "Menu do Omni PDF",
+  "{name} application menu": "Menu do {name}",
   "About…": "Sobre…",
   "Check for updates…": "Verificar atualizações…",
   "Automatic update checks": "Verificação automática de atualizações",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Editor de PDF para Windows.</p><p>Copyright © 2026 hudakjakub e colaboradores.<br>GNU AGPL v3. Sem garantia. Você pode modificar e redistribuir este programa conforme a licença.</p><p><a href=\"{url}/tree/{ref}\">Código-fonte</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licença</a></p>",
   "{name} {version} is up to date.": "{name} {version} está atualizado.",
   "Version {version} is available. Open the release page?": "A versão {version} está disponível. Abrir a página da versão?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Atualizar o Omni PDF portátil para a versão {version} e reiniciar? O EXE será substituído na pasta atual. Você poderá salvar seu trabalho antes de reiniciar.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Atualizar o {name} portátil para a versão {version} e reiniciar? O EXE será substituído na pasta atual. Você poderá salvar seu trabalho antes de reiniciar.",
   "The portable update could not be started. Try the update again.": "Não foi possível iniciar a atualização portátil. Tente novamente."
 }

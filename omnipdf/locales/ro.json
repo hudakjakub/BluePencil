@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "Pagină PDF. Faceți clic sau glisați pentru a selecta textul de editat.",
   "Append PDF — click or drop a PDF here": "Adaugă un PDF la final — faceți clic sau glisați aici un PDF",
   "Append PDF to document": "Adaugă PDF la finalul documentului",
-  "Omni PDF application menu": "Meniul aplicației Omni PDF",
+  "{name} application menu": "Meniul aplicației {name}",
   "About…": "Despre…",
   "Check for updates…": "Caută actualizări…",
   "Automatic update checks": "Verificare automată a actualizărilor",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Editor PDF pentru Windows.</p><p>Copyright © 2026 hudakjakub și colaboratorii.<br>GNU AGPL v3. Fără garanție. Puteți modifica și redistribui acest program conform licenței.</p><p><a href=\"{url}/tree/{ref}\">Cod sursă</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licență</a></p>",
   "{name} {version} is up to date.": "{name} {version} este la zi.",
   "Version {version} is available. Open the release page?": "Versiunea {version} este disponibilă. Deschideți pagina versiunii?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Actualizați aplicația portabilă Omni PDF la versiunea {version} și o reporniți? Fișierul EXE va fi înlocuit în folderul său actual. Veți putea salva modificările înainte de repornire.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Actualizați aplicația portabilă {name} la versiunea {version} și o reporniți? Fișierul EXE va fi înlocuit în folderul său actual. Veți putea salva modificările înainte de repornire.",
   "The portable update could not be started. Try the update again.": "Actualizarea aplicației portabile nu a putut fi pornită. Încercați din nou să actualizați."
 }

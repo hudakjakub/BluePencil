@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "Σελίδα PDF. Κάντε κλικ ή σύρετε για να επιλέξετε κείμενο προς επεξεργασία.",
   "Append PDF — click or drop a PDF here": "Προσθήκη PDF στο τέλος — κάντε κλικ ή αποθέστε εδώ ένα PDF",
   "Append PDF to document": "Προσθήκη PDF στο τέλος του εγγράφου",
-  "Omni PDF application menu": "Μενού εφαρμογής Omni PDF",
+  "{name} application menu": "Μενού εφαρμογής {name}",
   "About…": "Σχετικά…",
   "Check for updates…": "Έλεγχος για ενημερώσεις…",
   "Automatic update checks": "Αυτόματος έλεγχος ενημερώσεων",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Πρόγραμμα επεξεργασίας PDF για Windows.</p><p>Copyright © 2026 hudakjakub και συνεισφέροντες.<br>GNU AGPL v3. Χωρίς εγγύηση. Επιτρέπεται η τροποποίηση και η αναδιανομή του προγράμματος σύμφωνα με την άδεια χρήσης.</p><p><a href=\"{url}/tree/{ref}\">Πηγαίος κώδικας</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Άδεια χρήσης</a></p>",
   "{name} {version} is up to date.": "Το {name} {version} είναι ενημερωμένο.",
   "Version {version} is available. Open the release page?": "Η έκδοση {version} είναι διαθέσιμη. Να ανοίξει η σελίδα της έκδοσης;",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Να ενημερωθεί η φορητή εφαρμογή Omni PDF στην έκδοση {version} και να γίνει επανεκκίνηση; Το αρχείο EXE θα αντικατασταθεί στον τρέχοντα φάκελό του. Μπορείτε να αποθηκεύσετε την εργασία σας πριν από την επανεκκίνηση.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Να ενημερωθεί η φορητή εφαρμογή {name} στην έκδοση {version} και να γίνει επανεκκίνηση; Το αρχείο EXE θα αντικατασταθεί στον τρέχοντα φάκελό του. Μπορείτε να αποθηκεύσετε την εργασία σας πριν από την επανεκκίνηση.",
   "The portable update could not be started. Try the update again.": "Δεν ήταν δυνατή η εκκίνηση της ενημέρωσης της φορητής εφαρμογής. Δοκιμάστε ξανά."
 }

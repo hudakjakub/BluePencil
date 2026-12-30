@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.26
+
+- Rename Omni PDF to Blue Pencil in the editor, print window and all 32 interface languages.
+- Use Blue Pencil – Easy PDF Editor for the Microsoft Store package. Existing settings and update paths are preserved.
+
 ## 0.1.25
 
 - Document the GitHub Actions budget, artifact cleanup and release rules for future agents.

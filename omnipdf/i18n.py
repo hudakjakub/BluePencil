@@ -42,7 +42,7 @@ EN = {
     'Strana PDF. Kliknutím alebo ťahaním vyberte text na úpravu.': 'PDF page. Click or drag to select text for editing.',
     'Pridať PDF na koniec — kliknite alebo sem pretiahnite PDF': 'Append PDF — click or drop a PDF here',
     'Pridať PDF na koniec dokumentu': 'Append PDF to document',
-    'Ponuka aplikácie Omni PDF': 'Omni PDF application menu',
+    'Ponuka aplikácie {name}': '{name} application menu',
     'O aplikácii…': 'About…',
     'Skontrolovať aktualizácie…': 'Check for updates…',
     'Automatická kontrola aktualizácií': 'Automatic update checks',
@@ -164,7 +164,7 @@ EN = {
     '<b>{name} {version}</b><p>Editor PDF pre Windows.</p><p>Copyright © 2026 hudakjakub a prispievatelia.<br>GNU AGPL v3. Bez záruky. Program môžete upravovať a ďalej šíriť podľa licencie.</p><p><a href="{url}/tree/{ref}">Zdrojový kód</a> · <a href="{url}/blob/{ref}/LICENSE">Licencia</a></p>': '<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href="{url}/tree/{ref}">Source code</a> · <a href="{url}/blob/{ref}/LICENSE">License</a></p>',
     '{name} {version} je aktuálna verzia.': '{name} {version} is up to date.',
     'Je dostupná verzia {version}. Otvoriť stránku vydania?': 'Version {version} is available. Open the release page?',
-    'Aktualizovať prenosnú aplikáciu Omni PDF na verziu {version} a reštartovať ju? Súbor EXE sa nahradí na pôvodnom mieste. Pred reštartom budete môcť uložiť rozpracované PDF.': 'Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.',
+    'Aktualizovať prenosnú aplikáciu {name} na verziu {version} a reštartovať ju? Súbor EXE sa nahradí na pôvodnom mieste. Pred reštartom budete môcť uložiť rozpracované PDF.': 'Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.',
     'Prenosnú aktualizáciu sa nepodarilo spustiť. Skúste ju znova.': 'The portable update could not be started. Try the update again.',
 }
 

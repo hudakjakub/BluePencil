@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "PDF-oldal. Kattintással vagy húzással jelöljön ki szöveget szerkesztéshez.",
   "Append PDF — click or drop a PDF here": "PDF hozzáfűzése — kattintson ide, vagy húzzon ide egy PDF-et",
   "Append PDF to document": "PDF hozzáfűzése a dokumentumhoz",
-  "Omni PDF application menu": "Az Omni PDF alkalmazásmenüje",
+  "{name} application menu": "Az {name} alkalmazásmenüje",
   "About…": "Névjegy…",
   "Check for updates…": "Frissítések keresése…",
   "Automatic update checks": "Frissítések automatikus keresése",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>PDF-szerkesztő Windowshoz.</p><p>Copyright © 2026 hudakjakub és a közreműködők.<br>GNU AGPL v3. Garancia nélkül. A programot a licenc feltételei szerint módosíthatja és továbbterjesztheti.</p><p><a href=\"{url}/tree/{ref}\">Forráskód</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licenc</a></p>",
   "{name} {version} is up to date.": "A(z) {name} {version} naprakész.",
   "Version {version} is available. Open the release page?": "Elérhető a(z) {version} verzió. Megnyitja a kiadás oldalát?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Frissíti a hordozható Omni PDF-et a(z) {version} verzióra, és újraindítja? Az EXE-fájl a jelenlegi mappájában lesz lecserélve. Újraindítás előtt mentheti a munkáját.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Frissíti a hordozható {name}-et a(z) {version} verzióra, és újraindítja? Az EXE-fájl a jelenlegi mappájában lesz lecserélve. Újraindítás előtt mentheti a munkáját.",
   "The portable update could not be started. Try the update again.": "Nem sikerült elindítani a hordozható alkalmazás frissítését. Próbálja újra a frissítést."
 }

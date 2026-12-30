@@ -1,1 +1,1 @@
-"""Application services for Omni PDF."""
+"""Application services for Blue Pencil."""

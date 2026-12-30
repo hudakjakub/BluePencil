@@ -1,10 +1,10 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="omnipdf/assets/omni.svg">
-    <img src="omnipdf/assets/omni-light.svg" width="96" alt="Omni PDF hand-drawn pencil logo">
+    <img src="omnipdf/assets/omni-light.svg" width="96" alt="Blue Pencil logo">
   </picture>
-  <h1>Omni PDF</h1>
-  <p><strong>Edit PDFs simply, right on Windows.</strong></p>
+  <h1>Blue Pencil</h1>
+  <p><strong>Edit PDF text, merge files and organize pages on Windows.</strong></p>
   <p>No account · Local processing</p>
   <p>
     <a href="https://github.com/hudakjakub/OmniPDF/actions/workflows/windows.yml"><img src="https://github.com/hudakjakub/OmniPDF/actions/workflows/windows.yml/badge.svg?branch=main&amp;event=push" alt="Windows build status"></a>
@@ -13,7 +13,7 @@
   </p>
   <p><strong><a href="https://github.com/hudakjakub/OmniPDF/releases/latest">Download for Windows ↓</a></strong> &nbsp; · &nbsp; <a href="docs/usage.md">User guide</a> &nbsp; · &nbsp; <a href="docs/development.md">Development</a></p>
   <br>
-  <img src="docs/images/omni-pdf.png" alt="Omni PDF in the blue theme with page thumbnails and the Edit text panel open" width="100%">
+  <img src="docs/images/omni-pdf.png" alt="Blue Pencil in the blue theme with page thumbnails and the Edit text panel open" width="100%">
 </div>
 
 ## Everyday edits, made simple
@@ -26,7 +26,7 @@ Your documents stay on your computer. Print the result or save it as a PDF.
 
 ## Download
 
-Download `OmniPDF-windows-x64.exe` from the [latest release page](https://github.com/hudakjakub/OmniPDF/releases/latest). Run it from a writable folder to allow in-place updates after your confirmation.
+Download the earlier Omni PDF release, `OmniPDF-windows-x64.exe`, from the [latest release page](https://github.com/hudakjakub/OmniPDF/releases/latest). Run it from a writable folder to allow in-place updates after your confirmation.
 
 > Releases are currently unsigned, so Windows may block the application.
 

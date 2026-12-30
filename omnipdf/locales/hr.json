@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "Stranica PDF-a. Kliknite ili povucite mišem da biste odabrali tekst za uređivanje.",
   "Append PDF — click or drop a PDF here": "Dodaj PDF na kraj — kliknite ili povucite PDF ovamo",
   "Append PDF to document": "Dodaj PDF na kraj dokumenta",
-  "Omni PDF application menu": "Izbornik aplikacije Omni PDF",
+  "{name} application menu": "Izbornik aplikacije {name}",
   "About…": "O aplikaciji…",
   "Check for updates…": "Provjeri ima li ažuriranja…",
   "Automatic update checks": "Automatska provjera ažuriranja",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Uređivač PDF-a za Windows.</p><p>Copyright © 2026 hudakjakub i suradnici.<br>GNU AGPL v3. Bez jamstva. Ovaj program možete mijenjati i dalje distribuirati u skladu s licencom.</p><p><a href=\"{url}/tree/{ref}\">Izvorni kod</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licenca</a></p>",
   "{name} {version} is up to date.": "{name} {version} najnovija je verzija.",
   "Version {version} is available. Open the release page?": "Dostupna je verzija {version}. Otvoriti stranicu izdanja?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Ažurirati prijenosnu aplikaciju Omni PDF na verziju {version} i ponovno je pokrenuti? EXE datoteka zamijenit će se u trenutnoj mapi. Svoj ćete rad moći spremiti prije ponovnog pokretanja.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Ažurirati prijenosnu aplikaciju {name} na verziju {version} i ponovno je pokrenuti? EXE datoteka zamijenit će se u trenutnoj mapi. Svoj ćete rad moći spremiti prije ponovnog pokretanja.",
   "The portable update could not be started. Try the update again.": "Ažuriranje prijenosne aplikacije nije bilo moguće pokrenuti. Ponovno pokušajte ažurirati."
 }

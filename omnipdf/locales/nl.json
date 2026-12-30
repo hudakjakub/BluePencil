@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "PDF-pagina. Klik of sleep om tekst te selecteren voor bewerking.",
   "Append PDF — click or drop a PDF here": "PDF aan het einde toevoegen – klik of sleep hier een PDF naartoe",
   "Append PDF to document": "PDF aan het einde van het document toevoegen",
-  "Omni PDF application menu": "Toepassingsmenu van Omni PDF",
+  "{name} application menu": "Toepassingsmenu van {name}",
   "About…": "Over…",
   "Check for updates…": "Controleren op updates…",
   "Automatic update checks": "Automatisch controleren op updates",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>PDF-editor voor Windows.</p><p>Copyright © 2026 hudakjakub en bijdragers.<br>GNU AGPL v3. Geen garantie. Je mag dit programma wijzigen en verder verspreiden volgens de licentie.</p><p><a href=\"{url}/tree/{ref}\">Broncode</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licentie</a></p>",
   "{name} {version} is up to date.": "{name} {version} is up-to-date.",
   "Version {version} is available. Open the release page?": "Versie {version} is beschikbaar. De releasepagina openen?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "De draagbare versie van Omni PDF bijwerken naar versie {version} en opnieuw starten? Het EXE-bestand wordt vervangen in de huidige map. Je kunt je werk opslaan voordat de toepassing opnieuw wordt gestart.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "De draagbare versie van {name} bijwerken naar versie {version} en opnieuw starten? Het EXE-bestand wordt vervangen in de huidige map. Je kunt je werk opslaan voordat de toepassing opnieuw wordt gestart.",
   "The portable update could not be started. Try the update again.": "De update van de draagbare versie kon niet worden gestart. Probeer de update opnieuw."
 }

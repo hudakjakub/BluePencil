@@ -18,7 +18,7 @@ on:
       display_name:
         description: Reserved app name
         required: true
-        default: Omni PDF
+        default: Blue Pencil – Easy PDF Editor
         type: string
 
 permissions:

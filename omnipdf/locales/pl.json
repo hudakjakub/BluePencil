@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "Strona PDF. Kliknij lub przeciągnij, aby zaznaczyć tekst do edycji.",
   "Append PDF — click or drop a PDF here": "Dołącz PDF na końcu — kliknij lub upuść tutaj plik PDF",
   "Append PDF to document": "Dołącz PDF do dokumentu",
-  "Omni PDF application menu": "Menu aplikacji Omni PDF",
+  "{name} application menu": "Menu aplikacji {name}",
   "About…": "Informacje…",
   "Check for updates…": "Sprawdź aktualizacje…",
   "Automatic update checks": "Automatyczne sprawdzanie aktualizacji",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Edytor PDF dla Windows.</p><p>Copyright © 2026 hudakjakub i współtwórcy.<br>GNU AGPL v3. Bez gwarancji. Możesz modyfikować i rozpowszechniać ten program zgodnie z licencją.</p><p><a href=\"{url}/tree/{ref}\">Kod źródłowy</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licencja</a></p>",
   "{name} {version} is up to date.": "{name} {version} jest aktualny.",
   "Version {version} is available. Open the release page?": "Dostępna jest wersja {version}. Otworzyć stronę wydania?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Zaktualizować przenośny Omni PDF do wersji {version} i uruchomić ponownie? Plik EXE zostanie zastąpiony w bieżącym folderze. Przed ponownym uruchomieniem możesz zapisać swoją pracę.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Zaktualizować przenośny {name} do wersji {version} i uruchomić ponownie? Plik EXE zostanie zastąpiony w bieżącym folderze. Przed ponownym uruchomieniem możesz zapisać swoją pracę.",
   "The portable update could not be started. Try the update again.": "Nie udało się uruchomić aktualizacji przenośnej wersji. Spróbuj ponownie."
 }

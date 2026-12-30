@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButto
 
 from omnipdf.main import Editor
 from omnipdf import updates
+from omnipdf.app_info import APP_NAME
 from omnipdf.updates import Release
 
 
@@ -86,9 +87,10 @@ class UpdateUiTests(unittest.TestCase):
              patch('omnipdf.main.updates.check_for_update', return_value=self.release) as check, \
              patch('omnipdf.main.updates.download_update', return_value=self.payload), \
              patch('omnipdf.main.updates.launch_portable_update') as launch, \
-             patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+             patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes) as prompt:
             self.window.check_updates()
             self.wait_for_worker()
+            self.assertIn(APP_NAME, prompt.call_args.args[2])
             check.assert_called_once_with()
             launch.assert_called_once_with(self.payload, executable.resolve(), os.getpid(), self.release)
         self.assertFalse(self.window.isVisible())

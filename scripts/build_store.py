@@ -9,6 +9,7 @@ import tempfile
 from xml.sax.saxutils import escape, quoteattr
 
 from scripts.build_windows import ROOT, VERSION, validate_version
+from omnipdf.app_info import STORE_DISPLAY_NAME
 from omnipdf.i18n import LANGUAGES
 
 
@@ -103,7 +104,7 @@ def main():
     parser.add_argument('--name', required=True, help='Package/Identity/Name from Partner Center')
     parser.add_argument('--publisher', required=True, help='Package/Identity/Publisher from Partner Center')
     parser.add_argument('--publisher-display-name', required=True, help='PublisherDisplayName from Partner Center')
-    parser.add_argument('--display-name', default='Omni PDF', help='Reserved Store listing name')
+    parser.add_argument('--display-name', default=STORE_DISPLAY_NAME, help='Reserved Store listing name')
     parser.add_argument('--pack-only', action='store_true', help='Reuse the existing Store application build')
     args = parser.parse_args()
     identity = (args.name, args.publisher, args.publisher_display_name, args.display_name)

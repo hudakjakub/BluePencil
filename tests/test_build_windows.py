@@ -15,6 +15,8 @@ class BuildTests(unittest.TestCase):
     def test_metadata(self):
         metadata = version_metadata('1.2.3')
         self.assertIn('filevers=(1, 2, 3, 0)', metadata)
+        self.assertIn("StringStruct('FileDescription', 'Blue Pencil')", metadata)
+        self.assertIn("StringStruct('ProductName', 'Blue Pencil')", metadata)
         self.assertIn("StringStruct('ProductVersion', '1.2.3')", metadata)
 
     def test_build_does_not_bundle_unrelated_host_tool_libraries(self):

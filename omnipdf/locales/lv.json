@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "PDF lapa. Noklikšķiniet vai velciet, lai atlasītu rediģējamo tekstu.",
   "Append PDF — click or drop a PDF here": "Pievienot PDF beigās — noklikšķiniet vai ievelciet šeit PDF failu",
   "Append PDF to document": "Pievienot PDF dokumenta beigās",
-  "Omni PDF application menu": "Lietotnes Omni PDF izvēlne",
+  "{name} application menu": "Lietotnes {name} izvēlne",
   "About…": "Par lietotni…",
   "Check for updates…": "Pārbaudīt, vai ir atjauninājumi…",
   "Automatic update checks": "Automātiska atjauninājumu pārbaude",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>PDF redaktors operētājsistēmai Windows.</p><p>Autortiesības © 2026 hudakjakub un līdzautori.<br>GNU AGPL v3. Bez garantijas. Programmu drīkst pārveidot un izplatīt saskaņā ar licences noteikumiem.</p><p><a href=\"{url}/tree/{ref}\">Pirmkods</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Licence</a></p>",
   "{name} {version} is up to date.": "{name} {version} ir jaunākā versija.",
   "Version {version} is available. Open the release page?": "Pieejama versija {version}. Vai atvērt laidiena lapu?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Vai atjaunināt pārnēsājamo lietotni Omni PDF uz versiju {version} un restartēt to? EXE fails tiks aizstāts tā pašreizējā mapē. Pirms restartēšanas varēsiet saglabāt savu darbu.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Vai atjaunināt pārnēsājamo lietotni {name} uz versiju {version} un restartēt to? EXE fails tiks aizstāts tā pašreizējā mapē. Pirms restartēšanas varēsiet saglabāt savu darbu.",
   "The portable update could not be started. Try the update again.": "Pārnēsājamās lietotnes atjaunināšanu neizdevās sākt. Mēģiniet to vēlreiz."
 }

@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "PDF ページ。クリックまたはドラッグして編集するテキストを選択します。",
   "Append PDF — click or drop a PDF here": "PDF を末尾に追加 — クリックするか PDF をここにドロップ",
   "Append PDF to document": "文書に PDF を追加",
-  "Omni PDF application menu": "Omni PDF アプリメニュー",
+  "{name} application menu": "{name} アプリメニュー",
   "About…": "バージョン情報…",
   "Check for updates…": "更新を確認…",
   "Automatic update checks": "更新を自動確認",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Windows 用 PDF エディター。</p><p>Copyright © 2026 hudakjakub および貢献者。<br>GNU AGPL v3。無保証です。ライセンスに従ってプログラムを変更、再配布できます。</p><p><a href=\"{url}/tree/{ref}\">ソースコード</a> · <a href=\"{url}/blob/{ref}/LICENSE\">ライセンス</a></p>",
   "{name} {version} is up to date.": "{name} {version} は最新です。",
   "Version {version} is available. Open the release page?": "バージョン {version} が利用可能です。リリースページを開きますか？",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "ポータブル版 Omni PDF をバージョン {version} に更新して再起動しますか？EXE は現在のフォルダーで置き換えられます。再起動前に作業を保存できます。",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "ポータブル版 {name} をバージョン {version} に更新して再起動しますか？EXE は現在のフォルダーで置き換えられます。再起動前に作業を保存できます。",
   "The portable update could not be started. Try the update again.": "ポータブル版の更新を開始できませんでした。再度お試しください。"
 }

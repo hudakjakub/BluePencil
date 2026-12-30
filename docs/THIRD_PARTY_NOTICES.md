@@ -1,6 +1,6 @@
 # Third-party notices
 
-Omni PDF is distributed under GNU AGPL version 3. See LICENSE.
+Blue Pencil is distributed under GNU AGPL version 3. See LICENSE.
 Copyright (C) 2026 Jakub Hudák and contributors.
 This program comes with no warranty. You may redistribute and modify it under
 the terms of its license.
@@ -26,8 +26,8 @@ licenses, including LGPL v3 and compatible permissive third-party licenses.
 https://doc.qt.io/qtforpython-6/licenses.html
 https://code.qt.io/cgit/pyside/pyside-setup.git/
 https://code.qt.io/cgit/qt/
-Omni PDF does not modify these libraries. Source and build instructions for
-Omni PDF are available so users can rebuild it with modified libraries.
+Blue Pencil does not modify these libraries. Source and build instructions for
+Blue Pencil are available so users can rebuild it with modified libraries.
 The exact installed dependency licenses are bundled with the executable.
 
 ## Python

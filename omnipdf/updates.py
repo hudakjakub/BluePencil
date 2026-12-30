@@ -1,4 +1,4 @@
-"""Check and securely download published Omni PDF updates."""
+"""Check and securely download published Blue Pencil updates."""
 import hashlib
 import ctypes
 import json
@@ -17,7 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .app_info import VERSION, RELEASE_REPOSITORY
+from .app_info import APP_NAME, VERSION, RELEASE_REPOSITORY
 
 API_URL = f"https://api.github.com/repos/{RELEASE_REPOSITORY}/releases/latest"
 MAX_JSON = 1024 * 1024
@@ -240,7 +240,7 @@ def _wait_for_parent(pid):
         raise ctypes.WinError(error)
     try:
         if kernel.WaitForSingleObject(handle, 30000) != 0:
-            raise UpdateError('Omni PDF did not close in time to update.')
+            raise UpdateError(f'{APP_NAME} did not close in time to update.')
     finally:
         kernel.CloseHandle(handle)
 

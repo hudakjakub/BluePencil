@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "Halaman PDF. Klik atau seret untuk memilih teks yang akan diedit.",
   "Append PDF — click or drop a PDF here": "Tambahkan PDF di akhir — klik atau letakkan PDF di sini",
   "Append PDF to document": "Tambahkan PDF ke dokumen",
-  "Omni PDF application menu": "Menu aplikasi Omni PDF",
+  "{name} application menu": "Menu aplikasi {name}",
   "About…": "Tentang…",
   "Check for updates…": "Periksa pembaruan…",
   "Automatic update checks": "Pemeriksaan pembaruan otomatis",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Editor PDF untuk Windows.</p><p>Copyright © 2026 hudakjakub dan kontributor.<br>GNU AGPL v3. Tanpa jaminan. Anda boleh memodifikasi dan mendistribusikan ulang program ini sesuai lisensi.</p><p><a href=\"{url}/tree/{ref}\">Kode sumber</a> · <a href=\"{url}/blob/{ref}/LICENSE\">Lisensi</a></p>",
   "{name} {version} is up to date.": "{name} {version} sudah terbaru.",
   "Version {version} is available. Open the release page?": "Versi {version} tersedia. Buka halaman rilis?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Perbarui Omni PDF portabel ke versi {version} dan mulai ulang? EXE akan diganti di folder saat ini. Anda dapat menyimpan pekerjaan sebelum memulai ulang.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "Perbarui {name} portabel ke versi {version} dan mulai ulang? EXE akan diganti di folder saat ini. Anda dapat menyimpan pekerjaan sebelum memulai ulang.",
   "The portable update could not be started. Try the update again.": "Tidak dapat memulai pembaruan portabel. Coba lagi."
 }

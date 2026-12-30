@@ -34,7 +34,7 @@
   "PDF page. Click or drag to select text for editing.": "PDF 페이지. 클릭하거나 드래그하여 편집할 텍스트를 선택하세요.",
   "Append PDF — click or drop a PDF here": "끝에 PDF 추가 — 클릭하거나 PDF를 여기에 놓으세요",
   "Append PDF to document": "문서에 PDF 추가",
-  "Omni PDF application menu": "Omni PDF 앱 메뉴",
+  "{name} application menu": "{name} 앱 메뉴",
   "About…": "정보…",
   "Check for updates…": "업데이트 확인…",
   "Automatic update checks": "자동 업데이트 확인",
@@ -155,6 +155,6 @@
   "<b>{name} {version}</b><p>PDF editor for Windows.</p><p>Copyright © 2026 hudakjakub and contributors.<br>GNU AGPL v3. No warranty. You may modify and redistribute this program under the license.</p><p><a href=\"{url}/tree/{ref}\">Source code</a> · <a href=\"{url}/blob/{ref}/LICENSE\">License</a></p>": "<b>{name} {version}</b><p>Windows용 PDF 편집기.</p><p>Copyright © 2026 hudakjakub 및 기여자.<br>GNU AGPL v3. 보증 없음. 라이선스에 따라 프로그램을 수정하고 재배포할 수 있습니다.</p><p><a href=\"{url}/tree/{ref}\">소스 코드</a> · <a href=\"{url}/blob/{ref}/LICENSE\">라이선스</a></p>",
   "{name} {version} is up to date.": "{name} {version}은(는) 최신 버전입니다.",
   "Version {version} is available. Open the release page?": "버전 {version}을 사용할 수 있습니다. 릴리스 페이지를 열겠습니까?",
-  "Update portable Omni PDF to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "휴대용 Omni PDF를 버전 {version}으로 업데이트하고 다시 시작하시겠습니까? EXE가 현재 폴더에서 교체됩니다. 다시 시작하기 전에 작업을 저장할 수 있습니다.",
+  "Update portable {name} to version {version} and restart? The EXE will be replaced in its current folder. You can save your work before restarting.": "휴대용 {name}를 버전 {version}으로 업데이트하고 다시 시작하시겠습니까? EXE가 현재 폴더에서 교체됩니다. 다시 시작하기 전에 작업을 저장할 수 있습니다.",
   "The portable update could not be started. Try the update again.": "휴대용 업데이트를 시작할 수 없습니다. 다시 시도하세요."
 }

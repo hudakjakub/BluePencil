@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from omnipdf.app_info import VERSION
+from omnipdf.app_info import APP_NAME, VERSION
 from omnipdf.updates import PORTABLE_NAME
 
 
@@ -29,7 +29,10 @@ def version_metadata(version):
     parts = validate_version(version)
     return f'''VSVersionInfo(
   ffi=FixedFileInfo(filevers={parts!r}, prodvers={parts!r}, mask=0x3f, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0, 0)),
-  kids=[StringFileInfo([StringTable('040904B0', [StringStruct('FileDescription', 'Omni PDF'), StringStruct('FileVersion', '{version}'), StringStruct('ProductName', 'Omni PDF'), StringStruct('ProductVersion', '{version}')])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])
+  kids=[StringFileInfo([StringTable('040904B0', [
+    StringStruct('FileDescription', {APP_NAME!r}), StringStruct('FileVersion', '{version}'),
+    StringStruct('ProductName', {APP_NAME!r}), StringStruct('ProductVersion', '{version}')
+  ])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 '''
 
 

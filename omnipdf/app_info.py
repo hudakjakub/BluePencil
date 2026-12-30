@@ -1,6 +1,7 @@
 """Application identity and the single source of the release version."""
 
-APP_NAME = 'Omni PDF'
-VERSION = '0.1.25'
+APP_NAME = 'Blue Pencil'
+STORE_DISPLAY_NAME = f'{APP_NAME} – Easy PDF Editor'
+VERSION = '0.1.26'
 RELEASE_REPOSITORY = 'hudakjakub/OmniPDF'
 PROJECT_URL = f'https://github.com/{RELEASE_REPOSITORY}'
