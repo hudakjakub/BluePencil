@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
 from bluepencil.pdf_document import PasswordRequired, PdfDocument, SignedPdfError, character_lines
 from bluepencil import tool_dialogs
+from bluepencil.split_view import SplitPanel
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
 from bluepencil.i18n import _, configure_language
@@ -821,6 +822,7 @@ class Editor(QMainWindow):
         self.ocr_timer.timeout.connect(self._start_next_ocr)
         self._searchable_progress = None
         self._running_tool = False
+        self.split_panel = None
         self._searchable_pages = deque()
         self._searchable_error = None
         self._thumbnail_icons = {}
@@ -953,6 +955,7 @@ class Editor(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         tools = QFrame()
+        self.toolbar = tools
         tools.setObjectName('tools')
         tools.setFixedHeight(46)
         toolbar_layout = QGridLayout(tools)
@@ -1389,7 +1392,8 @@ class Editor(QMainWindow):
         QMessageBox.warning(self, _('Akciu sa nepodarilo dokončiť'), message)
 
     def _busy(self):
-        return self._running_tool or self._searchable_progress is not None or (self._update_pending and self.update_worker is not None)
+        return (self.split_panel is not None or self._running_tool or self._searchable_progress is not None
+                or (self._update_pending and self.update_worker is not None))
 
     def _has_editable_selection(self):
         return self.selection is not None and self.selection.get('kind') != 'area'
@@ -1695,14 +1699,92 @@ class Editor(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
 
+    def _open_split(self, path=None):
+        current = self.pdf is not None and path is None
+        if current:
+            if not self._discard_pending():
+                return
+            pdf = self.pdf
+        else:
+            if path is None:
+                path, _filter = QFileDialog.getOpenFileName(self, _('Rozdeliť PDF'), '', 'PDF (*.pdf)')
+            if not path:
+                return
+            try:
+                pdf = PdfDocument(path)
+            except SignedPdfError:
+                if not self._confirm_signed_pdf():
+                    return
+                pdf = PdfDocument(path, allow_signed=True)
+            except PasswordRequired:
+                self.run_tool('unlock', path)
+                return
+        try:
+            if pdf.page_count < 2:
+                raise ValueError('Na rozdelenie vyberte PDF s aspoň dvoma stranami.')
+            panel = SplitPanel(pdf, self._thumbnail_icons if current else {})
+        except Exception:
+            if not current:
+                pdf.close()
+            raise
+        self.split_panel = panel
+        panel.cancelled.connect(self._close_split)
+        panel.requested.connect(self._export_split)
+        self._close_find()
+        self.toolbar.hide()
+        self.empty.hide()
+        self.splitter.hide()
+        self.centralWidget().layout().addWidget(panel, 1)
+        panel.show()
+        panel.grid.setCurrentRow(0)
+        panel.grid.setFocus()
+        self.statusBar().clearMessage()
+        self._update_actions()
+
+    def _close_split(self):
+        panel = self.split_panel
+        if panel is None or self._running_tool:
+            return
+        self.split_panel = None
+        panel.hide()
+        if panel.grid.pdf is not self.pdf:
+            panel.grid.pdf.close()
+        panel.deleteLater()
+        self.toolbar.show()
+        self.empty.setVisible(self.pdf is None)
+        self.splitter.setVisible(self.pdf is not None)
+        self._update_actions()
+        if self.pdf:
+            self.view.setFocus()
+
+    def _export_split(self):
+        panel = self.split_panel
+        if self._running_tool or not panel or not panel.submit.isEnabled():
+            return
+        try:
+            job = tool_dialogs.split_job(self, panel.grid.pdf, panel.ranges.text())
+        except Exception as exc:
+            self._error(exc)
+            return
+        if job and self._execute_job(job):
+            self._close_split()
+
     def run_tool(self, action, path=None):
         if self._busy() or (path is None and not tool_dialogs.tool_available(self, action)):
             return
-        job = None
         try:
-            job = tool_dialogs.prepare_job(self, action, path)
-            if not job:
+            if action == 'split':
+                self._open_split(path)
                 return
+            job = tool_dialogs.prepare_job(self, action, path)
+        except Exception as exc:
+            self._error(exc)
+            return
+        if job and self._execute_job(job) and action == 'unlock' and path is not None:
+            self.open_file(path=job.target)
+
+    def _execute_job(self, job):
+        try:
             self._running_tool = True
             self._update_tool_actions()
             error = tool_dialogs.execute(self, job)
@@ -1715,16 +1797,14 @@ class Editor(QMainWindow):
                 self._error(ValueError(error))
                 return
             self.statusBar().showMessage(_('Uložené do {path}').format(path=job.target))
+            return True
         except Exception as exc:
             self._error(exc)
             return
         finally:
-            if job is not None:
-                job.password = ''
+            job.password = ''
             self._running_tool = False
             self._update_actions()
-        if action == 'unlock' and path is not None:
-            self.open_file(path=job.target)
 
     def open_file(self, checked=False, path=None):
         if self._busy() or not self._leave_document():
@@ -2083,7 +2163,9 @@ class Editor(QMainWindow):
         self.move_down_action.setEnabled(ready and bool(selected) and selected[-1] < count - 1)
 
     def _escape(self):
-        if not self.find_bar.isHidden():
+        if self.split_panel is not None:
+            self._close_split()
+        elif not self.find_bar.isHidden():
             self._close_find()
         else:
             self.cancel_selection()
@@ -2846,6 +2928,8 @@ class Editor(QMainWindow):
             self._close_approved = False
 
     def closeEvent(self, event):
+        if self.split_panel is not None:
+            self._close_split()
         if self._update_pending and self.update_worker is not None:
             self.update_worker.requestInterruption()
             self._update_pending = False

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.34
+
+- Split a PDF in a grid of page previews. Click the scissors between pages, leave out individual pages or save one PDF per page.
+- Show the output file for each page and keep manual ranges in sync with the preview. Include unsaved edits without changing the original.
+
 ## 0.1.33
 
 - Dim unavailable PDF tools as the document changes. Split needs at least two pages. Unlock requires a protected original, and PowerPoint input is available from the welcome screen.

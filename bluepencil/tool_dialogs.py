@@ -212,22 +212,7 @@ def _merge(parent, paths):
 def _options(parent, job, source):
     dialog = Options(parent, job.action)
     dialog.add(QLabel(source.name, textFormat=Qt.TextFormat.PlainText, wordWrap=True))
-    if job.action == 'split':
-        separate = dialog.add(QCheckBox(_('Každú stranu uložiť zvlášť')))
-        separate.setChecked(True)
-        ranges = dialog.add(QLineEdit())
-        ranges.setPlaceholderText(_('Strany (napr. 1–3, 5)'))
-        ranges.setAccessibleName(ranges.placeholderText())
-        ranges.setDisabled(True)
-        separate.toggled.connect(ranges.setDisabled)
-        def validate():
-            dialog.submit.setEnabled(separate.isChecked() or bool(ranges.text().strip()))
-        separate.toggled.connect(validate)
-        ranges.textChanged.connect(validate)
-        if dialog.exec():
-            job.ranges = '' if separate.isChecked() else ranges.text().strip()
-            return True
-    elif job.action == 'compress':
+    if job.action == 'compress':
         smaller = dialog.add(QCheckBox(_('Zmenšiť aj veľké obrázky (150 dpi)')))
         if dialog.exec():
             job.downsample = smaller.isChecked()
@@ -264,6 +249,19 @@ def _options(parent, job, source):
     return False
 
 
+def split_job(editor, pdf, ranges):
+    source = pdf.source
+    folder = QFileDialog.getExistingDirectory(editor, _(TOOLS['split']), str(source.parent))
+    if not folder:
+        return None
+    target = Path(folder) / (source.stem + '_split')
+    index = 2
+    while target.exists():
+        target = Path(folder) / f'{source.stem}_split_{index}'
+        index += 1
+    return Job('split', [pdf.document.tobytes()], target, ranges=ranges)
+
+
 def prepare_job(editor, action, path=None):
     if action == 'unlock' and path is None and editor.pdf is not None:
         path = editor.pdf.source
@@ -292,32 +290,22 @@ def prepare_job(editor, action, path=None):
         paths = [Path(name)]
     source = paths[0]
     job = Job(action, paths, source)
-    if action in ('split', 'compress', 'lock', 'unlock') and not _options(editor, job, source):
+    if action in ('compress', 'lock', 'unlock') and not _options(editor, job, source):
         return None
-    if action == 'split':
-        folder = QFileDialog.getExistingDirectory(editor, title, str(source.parent))
-        if not folder:
-            return None
-        job.target = Path(folder) / (source.stem + '_split')
-        index = 2
-        while job.target.exists():
-            job.target = Path(folder) / f'{source.stem}_split_{index}'
-            index += 1
-    else:
-        suffix = {'word': '.docx', 'slides': '.pptx'}.get(action, '.pdf')
-        default = source.with_suffix(suffix)
-        if default == source or default.exists():
-            default = source.with_name(f'{source.stem}_{action}{suffix}')
-        index = 2
-        while default.exists():
-            default = source.with_name(f'{source.stem}_{action}_{index}{suffix}')
-            index += 1
-        name, _filter = QFileDialog.getSaveFileName(
-            editor, title, str(default), f'{suffix[1:].upper()} (*{suffix})',
-            options=QFileDialog.Option.DontConfirmOverwrite)
-        if not name:
-            return None
-        job.target = Path(name if name.lower().endswith(suffix) else name + suffix)
+    suffix = {'word': '.docx', 'slides': '.pptx'}.get(action, '.pdf')
+    default = source.with_suffix(suffix)
+    if default == source or default.exists():
+        default = source.with_name(f'{source.stem}_{action}{suffix}')
+    index = 2
+    while default.exists():
+        default = source.with_name(f'{source.stem}_{action}_{index}{suffix}')
+        index += 1
+    name, _filter = QFileDialog.getSaveFileName(
+        editor, title, str(default), f'{suffix[1:].upper()} (*{suffix})',
+        options=QFileDialog.Option.DontConfirmOverwrite)
+    if not name:
+        return None
+    job.target = Path(name if name.lower().endswith(suffix) else name + suffix)
     if current and editor.pdf.source in paths:
         # A saved copy need not match the file that the editor originally opened.
         snapshot = editor.pdf.document.tobytes()
