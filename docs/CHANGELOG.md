@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.47
+
+- Hide compression presets above the size of the selected PDF. Keep custom limits and lossless compression available for small files.
+
 ## 0.1.46
 
 - Replace the default save location label with a folder button in Home tools. Show the path only when you choose a different folder.

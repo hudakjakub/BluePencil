@@ -970,6 +970,25 @@ class EditorTests(unittest.TestCase):
         panel.back.click()
         self.assertTrue(all(b.isVisible() for b in panel.buttons.values()))
 
+    def test_home_compression_filters_presets_when_source_size_changes(self):
+        self.window.show_home()
+        self.window.home_tools.buttons['compress'].click()
+        controls = self.window.home_tools.form.compression
+        target = controls.target
+
+        def choices(size):
+            controls.set_source(size)
+            return [target.itemData(i) for i in range(target.count())]
+
+        self.assertEqual(choices(193_830), [100_000, 'custom', None])
+        self.assertEqual(choices(100_000), [100_000, 'custom', None])
+        self.assertEqual(choices(99_999), ['custom', None])
+        self.assertEqual(choices(600_000), [100_000, 200_000, 500_000, 'custom', None])
+        target.setCurrentIndex(target.findData(200_000))
+        target.activated.emit(target.currentIndex())
+        self.assertEqual(choices(193_830), [100_000, 'custom', None])
+        self.assertEqual(controls.settings()['max_bytes'], 100_000)
+
     def test_home_compression_suggests_a_limit_and_keeps_an_explicit_choice(self):
         w = self.window
         w.show_home()

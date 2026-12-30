@@ -390,11 +390,7 @@ class CompressionSettings(QWidget):
         self.target = QComboBox()
         self.target.setAccessibleName(label.text())
         label.setBuddy(self.target)
-        for limit in self.LIMITS:
-            self.target.addItem(_('Menej ako {size}').format(size=file_size(limit)), limit)
-        self.target.addItem(_('Vlastný limit'), 'custom')
-        self.target.addItem(_('Bez straty kvality'), None)
-        self.target.setCurrentIndex(self.target.findData(5_000_000))
+        self._populate_limits(self.LIMITS, 5_000_000)
         layout.addWidget(self.target)
         row = QHBoxLayout()
         self.custom = QDoubleSpinBox()
@@ -435,13 +431,31 @@ class CompressionSettings(QWidget):
         self.custom.setValue(value)
         self._refresh()
 
+    def _populate_limits(self, limits, selected):
+        self.target.blockSignals(True)
+        try:
+            self.target.clear()
+            for limit in limits:
+                self.target.addItem(_('Menej ako {size}').format(size=file_size(limit)), limit)
+            self.target.addItem(_('Vlastný limit'), 'custom')
+            self.target.addItem(_('Bez straty kvality'), None)
+            self.target.setCurrentIndex(self.target.findData(selected) if selected else self.target.count() - 1)
+        finally:
+            self.target.blockSignals(False)
+
     def set_source(self, size):
         self.source_size = size
+        # "Under" is strict, so a file exactly at the limit still needs compression.
+        limits = [limit for limit in self.LIMITS if limit <= size]
+        selected = self.target.currentData()
+        if isinstance(selected, int) and selected not in limits:
+            self.automatic = True
         if self.automatic:
-            limit = next((v for v in reversed(self.LIMITS) if v <= size), None)
-            self.target.setCurrentIndex(self.target.findData(limit) if limit else self.target.count() - 1)
+            selected = limits[-1] if limits else None
+        self._populate_limits(limits, selected)
+        if selected != 'custom':
             self.units.setCurrentIndex(1 if size < 1_000_000 else 0)
-            self.custom.setValue((limit or size * 0.8) / self.units.currentData())
+            self.custom.setValue((selected or size * 0.8) / self.units.currentData())
         self._refresh()
 
     def settings(self):
