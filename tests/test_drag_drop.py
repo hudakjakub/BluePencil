@@ -68,6 +68,22 @@ class DragDropTests(unittest.TestCase):
         self.window.open_file(path=self.source)
         self.app.processEvents()
 
+    def test_drop_into_selected_tool_uses_its_own_inputs(self):
+        w = self.window
+        w.home_tools.buttons['merge'].click()
+        self.app.processEvents()
+        form = w.home_tools.form
+        with patch.object(w, 'open_file') as open_file:
+            events = self.drop(form.zone, [self.local(self.source), self.local(self.target)])
+            self.assertTrue(all(event.isAccepted() for event in events))
+            self.assertTrue(form.submit.isEnabled())
+            self.assertEqual(form.sources(), [self.source, self.target])
+            self.assertFalse(any(event.isAccepted() for event in
+                                 self.drop(form.zone, [self.local(self.root / 'scan.PNG')])))
+            open_file.assert_not_called()
+            self.drop(w.drop_zone, [self.local(self.target)])
+            open_file.assert_called_once_with(path=self.target)
+
     def test_drop_on_window_and_empty_area(self):
         for widget in (self.window, self.window.empty):
             with self.subTest(widget=widget):

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.41
+
+- Drop a document on Edit PDF on the left, or expand a tool on the right to choose files and settings in place.
+- Home tools save beside the source by default. Change the output folder before starting or drag the finished file or folder to another location.
+- Show progress while a tool runs, followed by a completion check and a link to the output folder.
+- Fix a crash when the last recent file was removed and the panel closed before the UI refreshed.
+
 ## 0.1.40
 
 - Animate the transition between Home and the open document in both directions. The transition respects reduced motion and ends on the next interaction.

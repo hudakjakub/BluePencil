@@ -3,6 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import weakref
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
@@ -88,6 +89,18 @@ class RecentFilesTests(unittest.TestCase):
         self.assertFalse(self.settings.contains('recent/pdfFiles'))
         self.assertTrue(self.panel.hint.isVisible())
         self.assertTrue(all(Path(path).read_bytes() == b'PDF data' for path in (older, newer)))
+
+    def test_removed_rows_do_not_hold_panel_until_deferred_deletion(self):
+        self.save('example.pdf')
+        panel = RecentFiles(self.settings)
+        reference = weakref.ref(panel)
+        panel.clear()
+        panel.close()
+        del panel
+        # A stale row callback releasing the panel during Qt's destruction
+        # of that same row could crash the next event loop.
+        self.assertIsNone(reference())
+        QTest.qWait(1)
 
     def test_draft_takes_precedence_over_the_on_disk_pdf(self):
         source = self.save('original.pdf')

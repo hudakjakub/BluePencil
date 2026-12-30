@@ -27,6 +27,7 @@ from bluepencil.split_view import SplitPanel
 from bluepencil.recent import RecentFiles
 from bluepencil.fonts import available_families, resolve_font
 from bluepencil.transitions import prepare_transition
+from bluepencil.home_tools import HomeTools
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
 from bluepencil.i18n import _, configure_language
@@ -909,6 +910,26 @@ class Editor(QMainWindow):
             self._set_drop_active(False)
             return super().eventFilter(watched, event)
         urls = event.mimeData().urls()
+        if self.on_home and self.empty.isVisible():
+            panel = self.home_tools
+            point = panel.mapFromGlobal(watched.mapToGlobal(event.position().toPoint()))
+            if panel.form and panel.form.isVisible() and panel.rect().contains(point):
+                paths = [Path(url.toLocalFile()) for url in urls if url.isLocalFile()]
+                form = panel.form
+                if (self._busy() or len(paths) != len(urls) or not form.accepts(paths)
+                        or not event.possibleActions() & Qt.DropAction.CopyAction):
+                    self._set_drop_active(False)
+                    event.ignore()
+                    return True
+                self._set_drop_active(event.type() != QEvent.Type.Drop, tool=True)
+                event.setDropAction(Qt.DropAction.CopyAction)
+                event.accept()
+                if event.type() == QEvent.Type.Drop:
+                    form.set_files(paths)
+                return True
+            if event.source() is panel.result.row:
+                event.ignore()
+                return True
         path = Path(urls[0].toLocalFile()) if len(urls) == 1 and urls[0].isLocalFile() else None
         point = self.thumbnails.viewport().mapFrom(watched, event.position().toPoint())
         append = (not self.on_home and self.pdf is not None and self.add_pdf_item is not None
@@ -931,8 +952,9 @@ class Editor(QMainWindow):
                 QTimer.singleShot(0, lambda: self.open_file(path=path))
         return True
 
-    def _set_drop_active(self, active, append=False):
+    def _set_drop_active(self, active, append=False, tool=False):
         self.drop_leave_timer.stop()
+        self.home_tools.highlight(active and tool)
         if self.add_pdf_card is not None:
             button = self.add_pdf_card.button
             if bool(button.property('dragActive')) != bool(active and append):
@@ -940,7 +962,7 @@ class Editor(QMainWindow):
                 button.style().unpolish(button)
                 button.style().polish(button)
                 button.update()
-        active = active and self.empty.isVisible()
+        active = active and self.empty.isVisible() and not tool
         if self.drop_effect.isEnabled() == active:
             return
         self.drop_zone.setProperty('dragActive', active)
@@ -1259,7 +1281,7 @@ class Editor(QMainWindow):
         center = QHBoxLayout()
         center.setContentsMargins(24, 22, 24, 18)
         content = QWidget()
-        content.setMaximumWidth(900)
+        content.setMaximumWidth(1080)
         empty_layout = QVBoxLayout(content)
         empty_layout.setContentsMargins(0, 0, 0, 0)
         empty_layout.setSpacing(0)
@@ -1268,6 +1290,9 @@ class Editor(QMainWindow):
         center.addStretch(1)
         home.addLayout(center, 1)
         empty_layout.addStretch(1)
+        workspace = QHBoxLayout()
+        workspace.setSpacing(24)
+        empty_layout.addLayout(workspace, 36)
         drop_zone = QFrame()
         self.drop_zone = drop_zone
         drop_zone.setObjectName('dropZone')
@@ -1287,29 +1312,43 @@ class Editor(QMainWindow):
         self.drop_leave_timer.setSingleShot(True)
         self.drop_leave_timer.setInterval(60)
         self.drop_leave_timer.timeout.connect(lambda: self._set_drop_active(False))
-        zone_layout = QHBoxLayout(drop_zone)
-        zone_layout.setContentsMargins(32, 27, 32, 27)
-        zone_layout.setSpacing(24)
-        intro = QVBoxLayout()
-        intro.setSpacing(5)
-        headline = QLabel(_('Otvorte PDF alebo obrázok'))
+        drop_zone.setMaximumHeight(422)
+        zone_layout = QVBoxLayout(drop_zone)
+        zone_layout.setContentsMargins(18, 18, 18, 18)
+        zone_layout.setSpacing(8)
+        zone_layout.addStretch()
+        edit_icon = QLabel()
+        edit_icon.setPixmap(QIcon(str(APP_ICON_LIGHT)).pixmap(72, 72))
+        zone_layout.addWidget(edit_icon, 0, Qt.AlignmentFlag.AlignCenter)
+        headline = QLabel(_('Upraviť PDF'))
         headline.setObjectName('headline')
         headline.setWordWrap(True)
-        intro.addWidget(headline)
+        headline.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        zone_layout.addWidget(headline)
         subtitle = QLabel(_('Sem presuňte súbor PDF, JPG alebo PNG.'))
         subtitle.setObjectName('subtitle')
         subtitle.setWordWrap(True)
-        intro.addWidget(subtitle)
-        zone_layout.addLayout(intro, 1)
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        zone_layout.addWidget(subtitle)
+        zone_layout.addSpacing(12)
         empty_button = QPushButton(_('Vybrať súbor'))
+        self.edit_file_button = empty_button
         empty_button.setObjectName('primary')
         empty_button.setMinimumSize(160, 42)
         empty_button.clicked.connect(self.open_file)
-        zone_layout.addWidget(empty_button)
-        empty_layout.addWidget(drop_zone)
-        tool_dialogs.build_tool_grid(self.tool_actions, empty_layout)
+        zone_layout.addWidget(empty_button, 0, Qt.AlignmentFlag.AlignCenter)
+        zone_layout.addStretch()
+        workspace.addWidget(drop_zone, 43)
+        divider = QFrame()
+        divider.setFixedWidth(1)
+        divider.setMaximumHeight(422)
+        divider.setStyleSheet('background: #dbe4f1;')
+        workspace.addWidget(divider)
+        self.home_tools = HomeTools(self)
+        workspace.addWidget(self.home_tools, 57)
         empty_layout.addSpacing(24)
         self.recent = RecentFiles(self.settings)
+        self.recent.setMaximumWidth(1080)
         self.recent.resume_requested.connect(self.resume_document)
         self.recent.selected.connect(lambda path: self.open_file(path=path))
         empty_layout.addWidget(self.recent, 18)
@@ -1456,7 +1495,8 @@ class Editor(QMainWindow):
         QMessageBox.warning(self, _('Akciu sa nepodarilo dokončiť'), message)
 
     def _busy(self):
-        return (self.split_panel is not None or self._running_tool or self._searchable_progress is not None
+        return (self.split_panel is not None or self._running_tool or self.home_tools.running
+                or self._searchable_progress is not None
                 or (self._update_pending and self.update_worker is not None))
 
     def _has_editable_selection(self):
@@ -1525,6 +1565,8 @@ class Editor(QMainWindow):
         editable = ready and has_editable_selection
         self._set_editor_open(has_editable_selection)
         self.open_button.setEnabled(not self._busy())
+        self.edit_file_button.setEnabled(not self._busy())
+        self.recent.setEnabled(not self._busy())
         self._update_tool_actions()
         for widget in (self.save_button, self.print_button, self.find_button, self.region_button, self.cover_button, self.minus_button, self.fit_button, self.plus_button, self.view):
             widget.setEnabled(has_pages)
@@ -1812,6 +1854,7 @@ class Editor(QMainWindow):
     def _show_document(self):
         self.on_home = False
         self.empty.hide()
+        self.home_tools.collapse(animate=False)
         self.toolbar.show()
         self.splitter.show()
 
@@ -1888,6 +1931,8 @@ class Editor(QMainWindow):
             return
         if self.on_home:
             self.empty.show()
+            if to_home:
+                self.home_tools.collapse(animate=False)
         else:
             self._show_document()
         self._update_actions()
@@ -1899,6 +1944,13 @@ class Editor(QMainWindow):
         if self._running_tool or not panel or not panel.submit.isEnabled():
             return
         try:
+            if self.on_home and self.home_tools.key == 'split':
+                job = self.home_tools.form.job()
+                job.sources = [panel.grid.pdf.document.tobytes()]
+                job.ranges = panel.ranges.text()
+                self._close_split()
+                self.home_tools.execute(job)
+                return
             job = tool_dialogs.split_job(self, panel.grid.pdf, panel.ranges.text())
         except Exception as exc:
             self._error(exc)
@@ -1910,6 +1962,9 @@ class Editor(QMainWindow):
         if self._busy() or (path is None and not tool_dialogs.tool_available(self, action)):
             return
         try:
+            if self.on_home and path is None:
+                self.home_tools.expand(action)
+                return
             if action == 'converter':
                 action = tool_dialogs.choose_conversion(self)
                 if not action:
@@ -2309,6 +2364,8 @@ class Editor(QMainWindow):
     def _escape(self):
         if self.split_panel is not None:
             self._close_split()
+        elif self.on_home and self.home_tools.key:
+            self.home_tools.collapse(animate=False)
         elif self.on_home:
             self.resume_document()
         elif not self.find_bar.isHidden():
@@ -3078,6 +3135,9 @@ class Editor(QMainWindow):
             self._close_approved = False
 
     def closeEvent(self, event):
+        if self._running_tool or self.home_tools.running:
+            event.ignore()
+            return
         if self.split_panel is not None:
             self._close_split()
         if self._update_pending and self.update_worker is not None:
@@ -3160,6 +3220,8 @@ QToolButton#closeToHome:pressed { background: #c7dbf8; }
 QTextEdit, QLineEdit, QComboBox { background: #ffffff; border: 1px solid #c8d4e5; border-radius: 5px; padding: 8px; selection-background-color: #c7dbf8; }
 QLineEdit:focus { border-color: #365f9e; }
 QComboBox#fontSize, QComboBox#fontFamily { padding: 2px 6px; }
+QComboBox::drop-down { width: 23px; border: 0; background: transparent; }
+QComboBox::down-arrow { width: 10px; height: 7px; image: url("__CHEVRON__"); }
 QToolButton#fontStep { padding: 0; background: #f0f4fa; border: 1px solid #c8d4e5; border-radius: 3px; }
 QToolButton#fontStep:hover { background: #dce8fb; border-color: #365f9e; }
 QToolButton#fontStep:pressed { background: #c7dbf8; }
@@ -3193,7 +3255,8 @@ QStatusBar { background: #f8fafd; border-top: 1px solid #dbe4f1; color: #52647b;
 #dropZone[dragActive="true"] { border-color: #365f9e; background: #edf4ff; }
 #subtitle { font-size: 14px; color: #52647b; }
 QMessageBox { background: #ffffff; }
-'''.replace('__CHECK_MARK__', (APP_ICON.parent / 'check.svg').as_posix())
+'''.replace('__CHECK_MARK__', (APP_ICON.parent / 'check.svg').as_posix()).replace(
+    '__CHEVRON__', (APP_ICON.parent / 'chevron.svg').as_posix())
 
 
 def apply_light_theme(application):

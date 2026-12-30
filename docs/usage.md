@@ -8,6 +8,10 @@ OCR uses the languages installed in Windows.
 
 ## Home
 
+Drop a PDF or picture on **Edit PDF** on the left to open the editor. To convert or process files directly, choose a tool on the right. It expands to show its own drop area, file picker and settings. For multiple files, drag the list items into order. **Split PDF** opens the page thumbnails for choosing cuts.
+
+The button beside the action lets you change the output folder. By default Home saves the result beside the first input file. Existing files are kept. Once the check mark appears, drag the result to copy it, click **Open folder**, or choose **Another file**. **×** or **Escape** closes the tool.
+
 Click **×** at the top right of the editor toolbar to go Home. The same button in Split PDF, tool options and the built-in print preview leaves that tool without exporting or printing. Your PDF stays open. **Back to document** or **Escape** on Home returns to the same draft. Tools started from Home ask you to pick a file. Tools started in the editor work on the current document.
 
 **Recently edited** shows your open draft first, marked **Unsaved changes**. Click it to continue editing. This entry lasts only for the current session. Save your changes before closing the app. The list also remembers the last ten local PDFs you saved, including new copies. Use **×** to remove one entry or **Clear list** to remove them all. Your files stay on disk.

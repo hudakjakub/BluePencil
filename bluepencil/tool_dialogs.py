@@ -142,20 +142,7 @@ def _tool_button(key, entry):
     return button
 
 
-def build_tool_grid(actions, empty_layout):
-    grid = QGridLayout()
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(10)
-    for index, (key, entry) in enumerate(zip(TOOLS, actions, strict=True)):
-        button = _tool_button(key, entry)
-        button.clicked.connect(entry.trigger)
-        grid.addWidget(button, index // 4, index % 4)
-        grid.setColumnStretch(index % 4, 1)
-    block = QWidget()
-    block.setMaximumWidth(900)
-    block.setLayout(grid)
-    empty_layout.addSpacing(15)
-    empty_layout.addWidget(block)
+CONVERSIONS = ('word', 'slides', 'jpg', 'png', 'images', 'presentation')
 
 
 def home_button(row, go_home, dialog=None):
@@ -203,6 +190,9 @@ class Options(QDialog):
         self.footer.addWidget(self.submit)
         self.body.addLayout(self.footer)
 
+    def set_valid(self, valid):
+        self.submit.setEnabled(valid)
+
     def add(self, widget):
         self.body.insertWidget(self.body.count() - 1, widget)
         return widget
@@ -225,7 +215,7 @@ def choose_conversion(editor):
         dialog.accept()
 
     actions = dict(zip(TOOLS, editor.tool_actions, strict=True))
-    for index, key in enumerate(('word', 'slides', 'jpg', 'png', 'images', 'presentation')):
+    for index, key in enumerate(CONVERSIONS):
         button = _tool_button(key, actions[key])
         button.clicked.connect(lambda checked=False, action=key: choose(action))
         grid.addWidget(button, index // 2, index % 2)
@@ -247,17 +237,19 @@ def _image_thumbnail(path):
     return QIcon(QPixmap.fromImage(reader.read()))
 
 
-def _arrange_files(parent, action, paths, pattern):
-    dialog = Options(parent, action)
+def file_list(dialog, action, pattern, *, compact=False):
     images = action == 'images'
-    if images:
+    if images and not compact:
         dialog.heading.setText(_(HINTS[action]))
     files = dialog.add(QListWidget())
     files.setObjectName('inputFiles')
     files.setDragDropMode(QListWidget.DragDropMode.InternalMove)
-    files.setMinimumSize(450, 280 if images else 180)
+    if compact:
+        files.setMinimumSize(0, 62)
+    else:
+        files.setMinimumSize(450, 280 if images else 180)
     if images:
-        files.setIconSize(QSize(64, 64))
+        files.setIconSize(QSize(34, 34) if compact else QSize(64, 64))
         files.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
 
     def add_items(items):
@@ -304,6 +296,12 @@ def _arrange_files(parent, action, paths, pattern):
     dialog.submit.setEnabled(False)
     for signal in (files.model().rowsInserted, files.model().rowsRemoved):
         signal.connect(lambda *args: dialog.submit.setEnabled(files.count() >= minimum))
+    return files, controls, add_items
+
+
+def _arrange_files(parent, action, paths, pattern):
+    dialog = Options(parent, action)
+    files, controls, add_items = file_list(dialog, action, pattern)
     add_items(paths)
     files.setFocus()
     if not dialog.exec():
@@ -311,30 +309,29 @@ def _arrange_files(parent, action, paths, pattern):
     return [files.item(i).data(Qt.ItemDataRole.UserRole) for i in range(files.count())]
 
 
-def _options(parent, job, source):
-    dialog = Options(parent, job.action)
-    dialog.heading.setText(source.name)
-    if job.action in ('jpg', 'png'):
-        dialog.add(QLabel(_(HINTS[job.action]), wordWrap=True))
-        label = dialog.add(QLabel(_('Rozlíšenie')))
-        dpi = dialog.add(QComboBox())
+def tool_settings(dialog, action):
+    """Build the same controls for the editor dialog and Home panel."""
+    if action in ('jpg', 'png'):
+        row = dialog.add(QWidget())
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        label = QLabel(_('Rozlíšenie'))
+        layout.addWidget(label)
+        dpi = QComboBox()
+        layout.addWidget(dpi, 1)
         dpi.setObjectName('imageDpi')
         dpi.setAccessibleName(label.text())
         label.setBuddy(dpi)
         for value in (96, 150, 300):
             dpi.addItem(f'{value} dpi', value)
         dpi.setCurrentIndex(dpi.findData(150))
-        dpi.setFocus()
-        if dialog.exec():
-            job.dpi = dpi.currentData()
-            return True
-    elif job.action == 'compress':
+        return lambda: dict(dpi=dpi.currentData())
+    if action == 'compress':
         smaller = dialog.add(QCheckBox(_('Zmenšiť aj veľké obrázky (150 dpi)')))
-        if dialog.exec():
-            job.downsample = smaller.isChecked()
-            return True
-    elif job.action in ('unlock', 'lock'):
-        lock = job.action == 'lock'
+        return lambda: dict(downsample=smaller.isChecked())
+    if action in ('unlock', 'lock'):
+        lock = action == 'lock'
+
         def password_field(placeholder):
             field = dialog.add(QLineEdit())
             field.setEchoMode(QLineEdit.EchoMode.Password)
@@ -352,28 +349,50 @@ def _options(parent, job, source):
             elif lock and confirm.text() and confirm.text() != text:
                 error = _('Heslá sa nezhodujú.')
             warning.setText(error)
-            dialog.submit.setEnabled(bool(text.strip() if lock else text) and not error
-                                     and (not lock or text == confirm.text()))
+            warning.setVisible(bool(error))
+            dialog.set_valid(bool(text.strip() if lock else text) and not error
+                             and (not lock or text == confirm.text()))
         password.textChanged.connect(check)
         if lock:
             confirm.textChanged.connect(check)
         check()
-        password.setFocus()
-        if dialog.exec():
-            job.password = password.text()
-            return True
-    return False
+        return lambda: dict(password=password.text())
+    return dict
+
+
+def _options(parent, job, source):
+    dialog = Options(parent, job.action)
+    dialog.heading.setText(source.name)
+    if job.action in ('jpg', 'png'):
+        dialog.add(QLabel(_(HINTS[job.action]), wordWrap=True))
+    settings = tool_settings(dialog, job.action)
+    if field := dialog.findChild(QLineEdit):
+        field.setFocus()
+    if not dialog.exec():
+        return False
+    for key, value in settings().items():
+        setattr(job, key, value)
+    return True
 
 
 def _output_folder(editor, action, source):
     folder = QFileDialog.getExistingDirectory(editor, _(TOOLS[action]), str(source.parent))
     if not folder:
         return None
-    base = f'{source.stem}_{action}'
-    target = Path(folder) / base
+    return default_target(action, source, Path(folder))
+
+
+def default_target(action, source, folder=None):
+    folder = folder or source.parent
+    directory = action in ('split', 'jpg', 'png')
+    suffix = '' if directory else {'word': '.docx', 'slides': '.pptx'}.get(action, '.pdf')
+    base = source.stem
+    if directory or source.suffix.lower() == suffix or (folder / (base + suffix)).exists():
+        base += f'_{action}'
+    target = folder / (base + suffix)
     index = 2
     while target.exists():
-        target = Path(folder) / f'{base}_{index}'
+        target = folder / f'{base}_{index}{suffix}'
         index += 1
     return target
 
@@ -386,14 +405,8 @@ def split_job(editor, pdf, ranges):
 
 
 def _output_file(editor, action, source):
-    suffix = {'word': '.docx', 'slides': '.pptx'}.get(action, '.pdf')
-    default = source.with_suffix(suffix)
-    if default == source or default.exists():
-        default = source.with_name(f'{source.stem}_{action}{suffix}')
-    index = 2
-    while default.exists():
-        default = source.with_name(f'{source.stem}_{action}_{index}{suffix}')
-        index += 1
+    default = default_target(action, source)
+    suffix = default.suffix
     name, _filter = QFileDialog.getSaveFileName(
         editor, _(TOOLS[action]), str(default), f'{suffix[1:].upper()} (*{suffix})',
         options=QFileDialog.Option.DontConfirmOverwrite)
@@ -460,25 +473,32 @@ class Working(QDialog):
 
 
 def execute(parent, job):
-    dialog = Working(parent)
-    dialog.finished.connect(dialog.deleteLater)
-    dialog.setWindowTitle(_(TOOLS[job.action]))
-    dialog.setMinimumWidth(360)
-    layout = QVBoxLayout(dialog)
-    layout.addWidget(QLabel(_('Spracúvam…')))
-    progress = QProgressBar()
-    progress.setRange(0, 0)
-    layout.addWidget(progress)
+    if getattr(parent, 'on_home', False) and parent.home_tools.running:
+        from PySide6.QtCore import QEventLoop
+        # The Home workspace already shows progress while the worker runs.
+        wait = QEventLoop()
+        finish = wait.quit
+    else:
+        wait = Working(parent)
+        wait.finished.connect(wait.deleteLater)
+        wait.setWindowTitle(_(TOOLS[job.action]))
+        wait.setMinimumWidth(360)
+        layout = QVBoxLayout(wait)
+        layout.addWidget(QLabel(_('Spracúvam…')))
+        progress = QProgressBar()
+        progress.setRange(0, 0)
+        layout.addWidget(progress)
+        finish = wait.accept
     context = multiprocessing.get_context('spawn')
     receiver, sender = context.Pipe(duplex=False)
     with receiver, sender:
         worker = context.Process(target=run_worker, args=(job, sender))
         worker.start()
         sender.close()
-        timer = QTimer(dialog)
-        timer.timeout.connect(lambda: dialog.accept() if not worker.is_alive() else None)
+        timer = QTimer(wait)
+        timer.timeout.connect(lambda: finish() if not worker.is_alive() else None)
         timer.start(70)
-        dialog.exec()
+        wait.exec()
         timer.stop()
         worker.join()
         worker.close()

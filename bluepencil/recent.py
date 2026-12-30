@@ -149,7 +149,8 @@ class RecentFiles(QWidget):
             return
         self.refresh()
 
-    def _forget(self, path):
+    def _remove_clicked(self):
+        path = Path(self.sender().property('filePath'))
         if path == self._draft:
             self._draft = None
         entries = [s for s in self._history() if Path(s) != path]
@@ -212,6 +213,9 @@ class RecentFiles(QWidget):
         remove.setFixedSize(28, 28)
         remove.setToolTip(_('Odstrániť zo zoznamu'))
         remove.setAccessibleName(f'{remove.toolTip()} {path.name}')
-        remove.clicked.connect(lambda: self._forget(path))
+        # A row's deletion is deferred by Qt. Its signal must not keep the
+        # entire panel alive until the last removed row is being destroyed.
+        remove.setProperty('filePath', str(path))
+        remove.clicked.connect(self._remove_clicked)
         layout.addWidget(remove)
         self.list.setItemWidget(item, row)

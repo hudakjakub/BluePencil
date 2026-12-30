@@ -9,10 +9,10 @@ from unittest.mock import Mock, patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import pymupdf
-from PySide6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt, QTimer
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QListWidget, QMessageBox, QPushButton
+from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QLineEdit, QMessageBox, QPushButton
 
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
@@ -61,6 +61,10 @@ class EditorTests(unittest.TestCase):
             self.window.pdf = None
         self.window.pending = False
         self.window.close()
+        # These tests don't run the main event loop between windows. Release
+        # the editor and its page caches before the next test creates one.
+        self.window.deleteLater()
+        self.app.sendPostedEvents(self.window, QEvent.Type.DeferredDelete)
         self.temp.cleanup()
 
     def test_top_right_cross_returns_home_even_after_last_page_removed(self):
@@ -116,6 +120,7 @@ class EditorTests(unittest.TestCase):
             self.assertEqual(pdf.page_count, 3)
             with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')) as choose:
                 window.run_tool('word')
+                window.home_tools.form.pick.click()
                 choose.assert_called_once()
             window.back_button.click()
         self.assertIs(window.pdf, pdf)
@@ -185,9 +190,13 @@ class EditorTests(unittest.TestCase):
         window.home_button.click()
         with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(self.source), 'PDF')):
             window.run_tool('split')
+            window.home_tools.form.pick.click()
+            window.home_tools.form.submit.click()
         self.assertEqual(window.split_panel.grid.count(), 2)
         window.split_panel.cancel.click()
         self.assertTrue(window.empty.isVisible())
+        self.assertEqual(window.home_tools.key, 'split')
+        QTest.keyClick(window, Qt.Key.Key_Escape)
         QTest.keyClick(window, Qt.Key.Key_Escape)
         self.assertTrue(window.splitter.isVisible())
         self.assertEqual(window.pdf.page_count, 1)
@@ -896,27 +905,74 @@ class EditorTests(unittest.TestCase):
         w.show_home()
         jpg = self.root / 'photo.jpg'
         w.pdf.document[0].get_pixmap(clip=(0, 0, 60, 30)).save(jpg)
-        target = self.root / 'album.pdf'
-
-        def arrange(dialog):
-            files = dialog.findChild(QListWidget, 'inputFiles')
-            self.assertEqual(files.count(), 2)
-            self.assertFalse(files.item(1).icon().isNull())
-            next(b for b in dialog.findChildren(QPushButton) if b.text() == '↑').click()
-            self.assertEqual(files.item(0).text(), jpg.name)
-            dialog.submit.click()
-            return dialog.result()
-
-        with patch.object(QFileDialog, 'getOpenFileNames', return_value=([str(self.root / 'scan.png'), str(jpg)], '')), \
-                patch.object(Options, 'exec', arrange), \
-                patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'PDF')):
-            w.run_tool('images')
+        w.run_tool('images')
+        form = w.home_tools.form
+        with patch.object(QFileDialog, 'getOpenFileNames', return_value=([str(self.root / 'scan.png'), str(jpg)], '')):
+            form.pick.click()
+        self.assertEqual(form.files.count(), 2)
+        self.assertFalse(form.files.item(1).icon().isNull())
+        next(b for b in form.findChildren(QPushButton) if b.text() == '↑').click()
+        self.assertEqual(form.files.item(0).text(), jpg.name)
+        target = jpg.with_suffix('.pdf')
+        form.submit.click()
+        QTest.qWait(1300)
+        self.assertEqual(w.home_tools.result.path, target)
         with pymupdf.open(target) as album:
             self.assertEqual(album.page_count, 2)
             self.assertAlmostEqual(album[0].rect.width / album[0].rect.height, 2)
             self.assertLess(album[1].rect.width, album[1].rect.height)
         self.assertIn(str(target), self.settings.value('recent/pdfFiles'))
         self.assertTrue(w.on_home and w.pdf.dirty)
+
+    def test_home_converter_preserves_compatible_inputs_and_reserves_new_names(self):
+        w = self.window
+        w.show_home()
+        panel = w.home_tools
+        panel.buttons['converter'].click()
+        panel.form.set_files([self.source])
+        self.assertEqual(panel.form.job().target, self.root / 'invoice.docx')
+        (self.root / 'invoice_jpg').mkdir()
+        (self.root / 'invoice_jpg_2').mkdir()
+        formats = panel.form.findChild(QComboBox, 'conversionFormat')
+        formats.activated.emit(formats.findData('jpg'))
+        self.assertEqual(panel.form.job().target, self.root / 'invoice_jpg_3')
+        self.assertEqual(panel.form.job().dpi, 150)
+        destination = self.root / 'export'
+        destination.mkdir()
+        with patch.object(QFileDialog, 'getExistingDirectory', return_value=str(destination)):
+            panel.form.destination.click()
+        self.assertEqual(panel.form.job().target, destination / 'invoice_jpg')
+        formats = panel.form.findChild(QComboBox, 'conversionFormat')
+        formats.activated.emit(formats.findData('presentation'))
+        self.assertFalse(panel.form.submit.isEnabled())
+        self.assertEqual(panel.form.sources(), [])
+        panel.back.click()
+        self.assertTrue(panel.grid.isVisible())
+
+    def test_home_lock_requires_matching_passwords_and_recovers_on_failure(self):
+        w = self.window
+        w.show_home()
+        panel = w.home_tools
+        panel.buttons['lock'].click()
+        form = panel.form
+        password, confirmation = form.findChildren(QLineEdit)
+        password.setText('example')
+        confirmation.setText('example')
+        self.assertFalse(form.submit.isEnabled())
+        form.set_files([self.source])
+        self.assertTrue(form.submit.isEnabled())
+        confirmation.setText('different')
+        self.assertFalse(form.submit.isEnabled())
+        confirmation.setText('example')
+        self.assertEqual(form.job().target, self.root / 'invoice_lock.pdf')
+        with patch('bluepencil.tool_dialogs.execute', return_value='error'), patch.object(w, '_error') as error:
+            form.submit.click()
+            error.assert_called_once()
+        self.assertFalse(panel.running)
+        self.assertFalse(panel.result.isVisible())
+        self.assertTrue(form.isVisible())
+        panel.back.click()
+        self.assertFalse(password.text())
 
     def test_welcome_tools_can_pick_inputs_and_pause_while_processing(self):
         window = Editor()
@@ -928,17 +984,24 @@ class EditorTests(unittest.TestCase):
         with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')) as choose:
             for key in ('presentation', 'unlock'):
                 next(button for button in buttons if button.text() == _(TOOLS[key])).click()
+                self.assertEqual(window.home_tools.form.action, key)
+                self.assertEqual(choose.call_count, int(key == 'unlock'))
+                window.home_tools.form.pick.click()
+                window.home_tools.back.click()
             self.assertEqual(choose.call_count, 2)
 
         during = []
         def working(parent, job):
             during.extend(item.isEnabled() for item in [*window.tool_actions, *buttons])
 
-        with patch('bluepencil.tool_dialogs.prepare_job', return_value=Mock()), \
-                patch('bluepencil.tool_dialogs.execute', side_effect=working) as execute:
+        with patch('bluepencil.tool_dialogs.execute', side_effect=working) as execute:
             window.run_tool('word')
+            window.home_tools.form.set_files([self.source])
+            window.home_tools.form.submit.click()
             execute.assert_called_once()
         self.assertFalse(any(during))
+        self.assertTrue(window.home_tools.running)
+        QTest.qWait(1320)
         self.assertTrue(all(button.isEnabled() for button in buttons))
 
     def test_unlock_uses_the_open_encrypted_original_only_when_unmodified(self):

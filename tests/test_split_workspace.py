@@ -176,9 +176,32 @@ class SplitWorkspaceTests(unittest.TestCase):
         self.assertEqual(window.pdf.page_count, 7)
         self.assertTrue(window.pdf.dirty)
 
+    def test_home_split_returns_to_a_draggable_output_folder(self):
+        window = self.window
+        panel = window.home_tools
+        panel.buttons['split'].click()
+        panel.form.set_files([self.path])
+        panel.form.submit.click()
+        self.app.processEvents()
+        self.click(2, cut=True)
+        with patch('bluepencil.tool_dialogs.execute', side_effect=lambda editor, job: process(job)), \
+                patch.object(QFileDialog, 'getExistingDirectory') as choose:
+            window.split_panel.submit.click()
+            choose.assert_not_called()
+        QTest.qWait(1320)
+        self.assertFalse(window._busy())
+        self.assertTrue(panel.result.row.isVisible())
+        self.assertEqual(panel.result.path, self.root / 'pages_split')
+        self.assertEqual(len(list(panel.result.path.glob('*.pdf'))), 2)
+        panel.again.click()
+        self.assertFalse(panel.form.submit.isEnabled())
+        self.assertTrue(panel.form.pick.isVisible())
+
     def test_welcome_split_uses_selected_file_until_cancelled(self):
         with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(self.path), 'PDF')):
             self.window.run_tool('split')
+            self.window.home_tools.form.pick.click()
+            self.window.home_tools.form.submit.click()
         self.app.processEvents()
         panel = self.window.split_panel
         self.assertEqual(panel.grid.count(), 6)
