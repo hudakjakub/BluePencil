@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.27
+
+- Update the Windows executable, launcher, package entry point and project links to use Blue Pencil.
+- Refresh the Microsoft Store descriptions and search terms in 32 languages.
+
+## 0.1.26
+
+- Use the Blue Pencil name in the editor, print window and all 32 interface languages.
+- Use Blue Pencil – Easy PDF Editor for the Microsoft Store package. Existing settings and update paths are preserved.
+
+## 0.1.25
+
+- Document the GitHub Actions budget, artifact cleanup and release rules for future agents.
+
 ## 0.1.24
 
 - Reserve portable builds for manual runs and release tags, and expire temporary build artifacts after one day.
@@ -23,7 +37,7 @@
 ## 0.1.20
 
 - Publish one portable Windows EXE and update it in place.
-- Launch the Python app on Windows with `OmniPDF.cmd`.
+- Launch the Python app on Windows with `BluePencil.cmd`.
 - Upgrading from v0.1.19 or earlier requires downloading the portable EXE once.
 
 ## 0.1.19
@@ -121,7 +135,7 @@
 
 ## 0.1.0
 
-- First public Windows release of Omni PDF.
+- First public Windows release.
 - Local PDF text editing, scanned-document OCR, text boxes and background covers.
 - Continuous document scrolling, page thumbnails, page deletion, duplication and PDF insertion.
 - Automatic edit previews, undo/redo and safe PDF-copy export.

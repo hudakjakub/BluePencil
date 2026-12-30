@@ -1,19 +1,19 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="omnipdf/assets/omni.svg">
-    <img src="omnipdf/assets/omni-light.svg" width="96" alt="Omni PDF hand-drawn pencil logo">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/blue-pencil.svg">
+    <img src="docs/images/blue-pencil-light.svg" width="96" alt="Blue Pencil logo">
   </picture>
-  <h1>Omni PDF</h1>
-  <p><strong>Edit PDFs simply, right on Windows.</strong></p>
+  <h1>Blue Pencil</h1>
+  <p><strong>Edit PDF text, merge files and organize pages on Windows.</strong></p>
   <p>No account · Local processing</p>
   <p>
-    <a href="https://github.com/hudakjakub/OmniPDF/actions/workflows/windows.yml"><img src="https://github.com/hudakjakub/OmniPDF/actions/workflows/windows.yml/badge.svg?branch=main&amp;event=push" alt="Windows build status"></a>
-    <a href="https://github.com/hudakjakub/OmniPDF/releases/latest"><img src="https://img.shields.io/github/v/release/hudakjakub/OmniPDF?label=release&amp;color=365f9e" alt="Latest release"></a>
+    <a href="https://github.com/hudakjakub/BluePencil/actions/workflows/windows.yml"><img src="https://github.com/hudakjakub/BluePencil/actions/workflows/windows.yml/badge.svg?branch=main&amp;event=push" alt="Windows build status"></a>
+    <a href="https://github.com/hudakjakub/BluePencil/releases/latest"><img src="https://img.shields.io/github/v/release/hudakjakub/BluePencil?label=release&amp;color=365f9e" alt="Latest release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-365f9e" alt="AGPL 3.0 license"></a>
   </p>
-  <p><strong><a href="https://github.com/hudakjakub/OmniPDF/releases/latest">Download for Windows ↓</a></strong> &nbsp; · &nbsp; <a href="docs/usage.md">User guide</a> &nbsp; · &nbsp; <a href="docs/development.md">Development</a></p>
+  <p><strong><a href="https://github.com/hudakjakub/BluePencil/releases/latest">Portable releases</a></strong> &nbsp; · &nbsp; <a href="docs/usage.md">User guide</a> &nbsp; · &nbsp; <a href="https://github.com/hudakjakub/BluePencil/tree/store-v0.1.27">Store source</a></p>
   <br>
-  <img src="docs/images/omni-pdf.png" alt="Omni PDF in the blue theme with page thumbnails and the Edit text panel open" width="100%">
+  <img src="docs/images/blue-pencil.png" alt="Blue Pencil in the blue theme with page thumbnails and the Edit text panel open" width="100%">
 </div>
 
 ## Everyday edits, made simple
@@ -24,12 +24,12 @@
 
 Your documents stay on your computer. Print the result or save it as a PDF.
 
-## Download
+## Portable releases
 
-Download `OmniPDF-windows-x64.exe` from the [latest release page](https://github.com/hudakjakub/OmniPDF/releases/latest). Run it from a writable folder to allow in-place updates after your confirmation.
+The [portable release archive](https://github.com/hudakjakub/BluePencil/releases) contains earlier Windows builds. The [Store source](https://github.com/hudakjakub/BluePencil/tree/store-v0.1.27) includes build instructions for Blue Pencil.
 
 > Releases are currently unsigned, so Windows may block the application.
 
 ---
 
-[User guide](docs/usage.md) · [Development](docs/development.md) · [Changelog](docs/CHANGELOG.md) · [Code signing policy](docs/code-signing.md) · [AGPL v3 license](LICENSE)
+[User guide](docs/usage.md) · [Build instructions](https://github.com/hudakjakub/BluePencil/tree/store-v0.1.27/docs/development.md) · [Changelog](docs/CHANGELOG.md) · [Code signing policy](docs/code-signing.md) · [AGPL v3 license](LICENSE)

@@ -1,4 +1,4 @@
-# Using Omni PDF
+# Using Blue Pencil
 
 The interface follows your preferred Windows display language. If a translation
 is available for another preferred language, the app uses it; otherwise it uses
