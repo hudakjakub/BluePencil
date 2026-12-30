@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pymupdf
 
-from omnipdf.pdf_document import PdfDocument
+from bluepencil.pdf_document import PdfDocument
 
 
 class PdfDocumentTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class PdfDocumentTests(unittest.TestCase):
         span = self.pdf.spans(0)[0]
         self.pdf.replace_text(0, span['bbox'], 'New text', fontsize=span['size'])
         before = self.source.read_bytes()
-        with patch('omnipdf.pdf_document.os.replace', side_effect=PermissionError('busy')):
+        with patch('bluepencil.pdf_document.os.replace', side_effect=PermissionError('busy')):
             with self.assertRaisesRegex(PermissionError, 'busy'):
                 self.pdf.save_copy(self.source, replace_source=True)
         self.assertEqual(self.source.read_bytes(), before)

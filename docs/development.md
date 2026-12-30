@@ -3,7 +3,7 @@
 ## Project structure
 
 ```text
-omnipdf/           Application, icons, PDF, OCR, printing and updates
+bluepencil/        Application, icons, PDF, OCR, printing and updates
 tests/             Automated tests
 windows_print/     Windows system print component
 requirements/      Application and build dependencies
@@ -19,10 +19,10 @@ Install Python 3.14 and run the following from the project root:
 ```cmd
 py -3.14 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements\runtime.txt
-.venv\Scripts\python.exe -m omnipdf
+.venv\Scripts\python.exe -m bluepencil
 ```
 
-You can also double-click `OmniPDF.cmd` or run it from Command Prompt.
+You can also double-click `BluePencil.cmd` or run it from Command Prompt.
 
 ## Verification
 
@@ -34,11 +34,11 @@ Set `RUN_WINDOWS_OCR=1` to run the integration test against the installed Window
 
 ## Builds and releases
 
-`VERSION` in `omnipdf/app_info.py` is the source of truth for the version number, in `MAJOR.MINOR.PATCH` format. Work on `main` in the private development repository. The public OmniPDF repository contains published source versions and existing portable releases. Temporary files, virtual environments, builds and personal documents are excluded from Git.
+`VERSION` in `bluepencil/app_info.py` is the source of truth for the version number, in `MAJOR.MINOR.PATCH` format. Work on `main` in the private development repository. The public BluePencil repository contains published source versions and existing portable releases. Temporary files, virtual environments, builds and personal documents are excluded from Git.
 
-GitHub Actions runs Windows tests on pull requests and public `main` code pushes. For direct pushes to private `main`, run the tests locally. To build a portable EXE on demand, run **CI / CD** manually. A `vMAJOR.MINOR.PATCH` tag runs tests, verifies the portable app and its in-place updater, and publishes `OmniPDF-windows-x64.exe` as the release's sole uploaded asset. The tag must match `VERSION` exactly. Temporary EXE and MSIX artifacts expire after one day. Published release downloads remain available.
+GitHub Actions runs Windows tests on pull requests and public `main` code pushes. For direct pushes to private `main`, run the tests locally. To build a portable EXE on demand, run **CI / CD** manually. A `vMAJOR.MINOR.PATCH` tag runs tests, verifies the portable app and its in-place updater, and publishes `BluePencil-windows-x64.exe` as the release's sole uploaded asset. The tag must match `VERSION` exactly. Temporary EXE and MSIX artifacts expire after one day. Published release downloads remain available.
 
-To publish a release, update `omnipdf/app_info.py` and `docs/CHANGELOG.md`, test the change, merge it into `main`, then create a tag:
+To publish a release, update `bluepencil/app_info.py` and `docs/CHANGELOG.md`, test the change, merge it into `main`, then create a tag:
 
 ```cmd
 git tag v0.2.0
@@ -52,7 +52,7 @@ A local Windows build requires Python 3.14 x64 and the .NET 10 SDK.
 .venv\Scripts\python.exe scripts\build_windows.py
 ```
 
-The output is written to `release/`. To check packaged resources, Qt, the PDF engine and OCR, run `OmniPDF.exe --smoke-test --output smoke.json`.
+The output is written to `release/`. To check packaged resources, Qt, the PDF engine and OCR, run `BluePencil.exe --smoke-test --output smoke.json`.
 
 ## Microsoft Store package
 
@@ -62,7 +62,7 @@ Register and reserve the application name in [Microsoft Partner Center](https://
 python -m scripts.build_store --name "<Package/Identity/Name>" --publisher "<Package/Identity/Publisher>" --publisher-display-name "<PublisherDisplayName>"
 ```
 
-The Windows SDK's MakeAppx tool is required. Set `MAKEAPPX` to its full path if it is not discovered automatically. The package is written to `build/store/OmniPDF-x64.msix`. The Store applies the production signature after certification. The Store package version adds one to the app's major version and has a zero revision, so the first package for app 0.1.22 is 1.1.22.0.
+The Windows SDK's MakeAppx tool is required. Set `MAKEAPPX` to its full path if it is not discovered automatically. The package is written to `build/store/BluePencil-x64.msix`. The Store applies the production signature after certification. The Store package version adds one to the app's major version and has a zero revision, so the first package for app 0.1.22 is 1.1.22.0.
 
 Alternatively, run the **Microsoft Store** workflow from GitHub Actions with the same identity values and download the resulting package artifact.
 

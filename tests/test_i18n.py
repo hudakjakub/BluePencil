@@ -7,11 +7,12 @@ from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
 import pymupdf
 
-from omnipdf.i18n import EN, LANGUAGES, catalog, configure_language, language
-from omnipdf.main import Editor
+from bluepencil.app_info import APP_NAME
+from bluepencil.i18n import EN, LANGUAGES, catalog, configure_language, language
+from bluepencil.main import Editor
 
 
 class LanguageTests(unittest.TestCase):
@@ -25,11 +26,13 @@ class LanguageTests(unittest.TestCase):
                                                                ('de', 'Datei öffnen (Ctrl+O)', 'Speichern', 'Drucken (Ctrl+P)'),
                                                                ('hi', 'फ़ाइल खोलें (Ctrl+O)', 'सहेजें', 'प्रिंट करें (Ctrl+P)'),
                                                                ('id', 'Buka berkas (Ctrl+O)', 'Simpan', 'Cetak (Ctrl+P)')]:
-            with self.subTest(language=language), patch('omnipdf.i18n.language', return_value=language):
+            with self.subTest(language=language), patch('bluepencil.i18n.language', return_value=language):
                 configure_language(self.app)
                 window = Editor()
                 box = QMessageBox()
                 box.setStandardButtons(QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel)
+                self.assertEqual(window.windowTitle(), APP_NAME)
+                self.assertIn(APP_NAME, window.findChild(QToolButton, 'brand').accessibleName())
                 self.assertEqual(window.open_button.toolTip(), open_label)
                 self.assertEqual(window.print_button.toolTip(), print_label)
                 self.assertEqual(box.button(QMessageBox.StandardButton.Save).text().replace('&', ''), save_label)
@@ -37,7 +40,7 @@ class LanguageTests(unittest.TestCase):
         configure_language(self.app)
 
     def test_first_system_ui_language_and_fallback(self):
-        with patch('omnipdf.i18n.QLocale') as locale:
+        with patch('bluepencil.i18n.QLocale') as locale:
             for languages, expected in [(['sk-SK', 'en-US'], 'sk'), (['en-US', 'sk-SK'], 'en'),
                                         (['de-DE'], 'de'), (['zh-Hans-CN'], 'zh'), (['pt_BR'], 'pt'),
                                         (['sw-KE', 'fr-FR'], 'fr'), (['sw-KE'], 'en'), ([], 'en')]:
@@ -70,7 +73,7 @@ class LanguageTests(unittest.TestCase):
                 pdf.save(path)
             for code, page_label, message, ocr in [('sk', 'Strana 1 z 1', 'Dokument nemá žiadnu stranu.', 'Automatické rozpoznanie'),
                                                     ('en', 'Page 1 of 1', 'The document has no pages.', 'Automatic text recognition')]:
-                with self.subTest(language=code), patch('omnipdf.i18n.language', return_value=code):
+                with self.subTest(language=code), patch('bluepencil.i18n.language', return_value=code):
                     window = Editor()
                     with patch.object(window, '_auto_ocr'):
                         window.show()
@@ -88,7 +91,7 @@ class LanguageTests(unittest.TestCase):
     def test_signed_document_confirmation_in_both_languages(self):
         for code, title, disclaimer in [('sk', 'Digitálne podpísané PDF', 'neoveruje jeho platnosť'),
                                          ('en', 'Digitally signed PDF', 'does not verify its validity')]:
-            with self.subTest(language=code), patch('omnipdf.i18n.language', return_value=code):
+            with self.subTest(language=code), patch('bluepencil.i18n.language', return_value=code):
                 window = Editor()
                 with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No) as question:
                     self.assertFalse(window._confirm_signed_pdf())

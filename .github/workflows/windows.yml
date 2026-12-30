@@ -84,8 +84,8 @@ jobs:
       - name: Upload portable EXE
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: OmniPDF-windows-x64
-          path: release/OmniPDF-windows-x64.exe
+          name: BluePencil-windows-x64
+          path: release/BluePencil-windows-x64.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -101,7 +101,7 @@ jobs:
       - name: Download portable EXE
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: OmniPDF-windows-x64
+          name: BluePencil-windows-x64
           path: release
       - name: Publish release
         shell: pwsh
@@ -110,5 +110,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create $env:TAG release/OmniPDF-windows-x64.exe --verify-tag --title "Omni PDF" --generate-notes
+          gh release create $env:TAG release/BluePencil-windows-x64.exe --verify-tag --title "Blue Pencil" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Release creation failed; existing releases and assets are never overwritten.' }

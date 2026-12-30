@@ -14,8 +14,8 @@ from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
-from omnipdf.main import Editor, STYLE
-from omnipdf.i18n import _
+from bluepencil.main import Editor, STYLE
+from bluepencil.i18n import _
 
 
 class EditorTests(unittest.TestCase):
@@ -341,7 +341,7 @@ class EditorTests(unittest.TestCase):
         window.open_file(path=source)
         self.auto_ocr_patch.stop()
         sample = [{'text': 'INVOICE 12345', 'bbox': (105, 160, 450, 205)}]
-        with patch('omnipdf.main.recognize', return_value=sample) as recognize, \
+        with patch('bluepencil.main.recognize', return_value=sample) as recognize, \
                 patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'PDF (*.pdf)')):
             self.assertTrue(window.save_copy(searchable=True))
             recognize.assert_called_once()
@@ -701,7 +701,7 @@ class EditorTests(unittest.TestCase):
     def test_automatic_ocr_runs_once_for_image_and_not_native_text(self):
         window = self.window
         self.auto_ocr_patch.stop()
-        with patch('omnipdf.main.recognize', return_value=[{'text': 'Scan text', 'bbox': (100, 120, 300, 170)}]) as recognize:
+        with patch('bluepencil.main.recognize', return_value=[{'text': 'Scan text', 'bbox': (100, 120, 300, 170)}]) as recognize:
             window.render_page()
             self.app.processEvents()
             recognize.assert_not_called()
@@ -728,7 +728,7 @@ class EditorTests(unittest.TestCase):
         drop = Mock()
         drop.source.return_value = thumbnails
         drop.position.return_value = QPointF(thumbnails.visualItemRect(thumbnails.item(1)).bottomLeft()) + QPointF(15, -5)
-        with patch('omnipdf.main.QDrag') as drag:
+        with patch('bluepencil.main.QDrag') as drag:
             drag.return_value.exec.side_effect = lambda _: thumbnails.dropEvent(drop)
             thumbnails.startDrag(Qt.DropAction.MoveAction)
             drag.return_value.setMimeData.assert_called_once()
@@ -784,7 +784,7 @@ class EditorTests(unittest.TestCase):
         drop.source.return_value = thumbnails
         drop.position.return_value = QPointF(x, gap_y)
         before = window.pdf.page_versions.copy()
-        with patch('omnipdf.main.QDrag') as drag:
+        with patch('bluepencil.main.QDrag') as drag:
             drag.return_value.exec.side_effect = lambda _: thumbnails.dropEvent(drop)
             thumbnails.startDrag(Qt.DropAction.MoveAction)
         self.assertEqual(window.pdf.page_versions, [before[1], before[0], *before[2:]])
@@ -846,7 +846,7 @@ class EditorTests(unittest.TestCase):
             release.wait(10)
             return [{'text': 'INVOICE scan', 'bbox': (90, 90, 345, 135)}]
 
-        with patch('omnipdf.main.recognize', side_effect=recognize):
+        with patch('bluepencil.main.recognize', side_effect=recognize):
             try:
                 window.open_file(path=path)
                 QTest.keyClick(window, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
@@ -886,7 +886,7 @@ class EditorTests(unittest.TestCase):
             page.insert_image(page.rect, filename=self.root / 'scan.png')
             pdf.save(path)
         self.auto_ocr_patch.stop()
-        with patch('omnipdf.main.recognize', side_effect=RuntimeError('OCR language pack unavailable')) as recognize:
+        with patch('bluepencil.main.recognize', side_effect=RuntimeError('OCR language pack unavailable')) as recognize:
             window.open_file(path=path)
             window._open_find()
             window.find_input.setText('this phrase')

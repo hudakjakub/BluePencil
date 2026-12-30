@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28
+
+- Omit the local build path and debugging symbols from the Windows print component in release packages.
+
 ## 0.1.27
 
 - Update the Windows executable, launcher, package entry point and project links to use Blue Pencil.

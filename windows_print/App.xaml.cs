@@ -11,7 +11,7 @@ using Windows.Graphics.Printing.OptionDetails;
 using Windows.Storage;
 using WinRT.Interop;
 
-namespace OmniPrint;
+namespace BluePencilPrint;
 
 public partial class App : Application
 {
@@ -40,7 +40,7 @@ public partial class App : Application
             Array.Sort(pages, StringComparer.Ordinal);
             if (pages.Length == 0) throw new ArgumentException();
             title = arguments[2];
-            window = new Window { Title = "Omni PDF" };
+            window = new Window { Title = "Blue Pencil" };
             window.AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(-32000, -32000, 1, 1));
             root = new Canvas();
             window.Content = root;

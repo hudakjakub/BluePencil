@@ -14,9 +14,10 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton
 
-from omnipdf.main import Editor
-from omnipdf import updates
-from omnipdf.updates import Release
+from bluepencil.main import Editor
+from bluepencil import updates
+from bluepencil.app_info import APP_NAME
+from bluepencil.updates import Release
 
 
 class UpdateUiTests(unittest.TestCase):
@@ -28,7 +29,7 @@ class UpdateUiTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.settings = QSettings(str(self.root / 'settings.ini'), QSettings.Format.IniFormat)
-        with patch('omnipdf.main.QSettings', return_value=self.settings):
+        with patch('bluepencil.main.QSettings', return_value=self.settings):
             self.window = Editor()
         self.window._auto_ocr = lambda *args: None
         self.window._error = lambda error: self.fail(str(error))
@@ -36,7 +37,7 @@ class UpdateUiTests(unittest.TestCase):
         self.app.processEvents()
         self.payload = self.root / updates.PORTABLE_NAME
         self.payload.write_bytes(b'fake portable EXE for tests only')
-        self.release = Release('0.2.0', 'https://github.com/hudakjakub/OmniPDF/releases/download/v0.2.0/' + self.payload.name,
+        self.release = Release('0.2.0', 'https://github.com/hudakjakub/BluePencil/releases/download/v0.2.0/' + self.payload.name,
                                hashlib.sha256(self.payload.read_bytes()).hexdigest(), self.payload.stat().st_size)
 
     def tearDown(self):
@@ -56,17 +57,17 @@ class UpdateUiTests(unittest.TestCase):
         self.assertIsNone(self.window.update_worker)
 
     def test_manual_check_reports_latest_and_resets_action(self):
-        with patch('omnipdf.main.updates.check_for_update', return_value=None), patch.object(QMessageBox, 'information') as message:
+        with patch('bluepencil.main.updates.check_for_update', return_value=None), patch.object(QMessageBox, 'information') as message:
             self.window.check_updates()
             self.wait_for_worker()
             message.assert_called_once()
         self.assertTrue(self.window.check_updates_action.isEnabled())
 
     def test_store_edition_does_not_use_github_updater(self):
-        with patch('omnipdf.main.is_packaged_process', return_value=True), \
-             patch('omnipdf.main.QSettings', return_value=self.settings), \
-             patch('omnipdf.main.sys.frozen', True, create=True), \
-             patch('omnipdf.main.updates.check_for_update') as check:
+        with patch('bluepencil.main.is_packaged_process', return_value=True), \
+             patch('bluepencil.main.QSettings', return_value=self.settings), \
+             patch('bluepencil.main.sys.frozen', True, create=True), \
+             patch('bluepencil.main.updates.check_for_update') as check:
             window = Editor()
             try:
                 self.assertFalse(window.check_updates_action.isVisible())
@@ -81,14 +82,15 @@ class UpdateUiTests(unittest.TestCase):
 
     def test_portable_update_restarts_the_same_executable(self):
         executable = self.root / 'My portable copy.exe'
-        with patch('omnipdf.main.sys.executable', str(executable)), \
-             patch('omnipdf.main.sys.frozen', True, create=True), \
-             patch('omnipdf.main.updates.check_for_update', return_value=self.release) as check, \
-             patch('omnipdf.main.updates.download_update', return_value=self.payload), \
-             patch('omnipdf.main.updates.launch_portable_update') as launch, \
-             patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+        with patch('bluepencil.main.sys.executable', str(executable)), \
+             patch('bluepencil.main.sys.frozen', True, create=True), \
+             patch('bluepencil.main.updates.check_for_update', return_value=self.release) as check, \
+             patch('bluepencil.main.updates.download_update', return_value=self.payload), \
+             patch('bluepencil.main.updates.launch_portable_update') as launch, \
+             patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes) as prompt:
             self.window.check_updates()
             self.wait_for_worker()
+            self.assertIn(APP_NAME, prompt.call_args.args[2])
             check.assert_called_once_with()
             launch.assert_called_once_with(self.payload, executable.resolve(), os.getpid(), self.release)
         self.assertFalse(self.window.isVisible())
@@ -102,9 +104,9 @@ class UpdateUiTests(unittest.TestCase):
         self.window.open_file(path=source)
         self.window.select_text(self.window.pdf.spans(0)[0])
         self.window.text.setPlainText('Changed text')
-        with patch('omnipdf.main.sys.frozen', True, create=True), \
-             patch('omnipdf.main.updates.check_for_update', return_value=self.release), \
-             patch('omnipdf.main.updates.download_update', return_value=self.payload) as download, \
+        with patch('bluepencil.main.sys.frozen', True, create=True), \
+             patch('bluepencil.main.updates.check_for_update', return_value=self.release), \
+             patch('bluepencil.main.updates.download_update', return_value=self.payload) as download, \
              patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
             self.window.check_updates()
             self.wait_for_worker()
@@ -112,7 +114,7 @@ class UpdateUiTests(unittest.TestCase):
         download.assert_not_called()
         with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
              patch.object(QMessageBox, 'exec', return_value=QMessageBox.StandardButton.Cancel), \
-             patch('omnipdf.main.updates.launch_portable_update') as launch:
+             patch('bluepencil.main.updates.launch_portable_update') as launch:
             self.window._offer_update()
             launch.assert_not_called()
         self.assertTrue(self.window.pending)
@@ -121,8 +123,8 @@ class UpdateUiTests(unittest.TestCase):
         with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
              patch.object(QMessageBox, 'exec', return_value=QMessageBox.StandardButton.Save), \
              patch.object(QFileDialog, 'getSaveFileName', return_value=(str(output), 'PDF')), \
-             patch('omnipdf.main.updates.download_update', return_value=self.payload) as download, \
-             patch('omnipdf.main.updates.launch_portable_update') as launch:
+             patch('bluepencil.main.updates.download_update', return_value=self.payload) as download, \
+             patch('bluepencil.main.updates.launch_portable_update') as launch:
             self.window._offer_update()
             self.wait_for_worker()
             launch.assert_called_once()
@@ -137,7 +139,7 @@ class UpdateUiTests(unittest.TestCase):
         self.window.ready_update = (self.release, self.payload)
         self.payload.write_bytes(b'tampered')
         with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
-             patch.object(QMessageBox, 'warning') as warning, patch('omnipdf.main.updates.launch_portable_update') as launch:
+             patch.object(QMessageBox, 'warning') as warning, patch('bluepencil.main.updates.launch_portable_update') as launch:
             self.window._offer_update()
             self.wait_for_worker()
             launch.assert_not_called()
@@ -154,9 +156,9 @@ class UpdateUiTests(unittest.TestCase):
             while not cancelled():
                 time.sleep(0.01)
             raise RuntimeError('cancelled')
-        with patch('omnipdf.main.updates.download_update', side_effect=download), \
+        with patch('bluepencil.main.updates.download_update', side_effect=download), \
              patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
-             patch('omnipdf.main.updates.launch_portable_update') as launch, patch.object(QMessageBox, 'warning') as warning:
+             patch('bluepencil.main.updates.launch_portable_update') as launch, patch.object(QMessageBox, 'warning') as warning:
             self.window._offer_update()
             self.assertTrue(started.wait(1))
             QTest.qWait(50)
@@ -172,9 +174,9 @@ class UpdateUiTests(unittest.TestCase):
     def test_downloaded_executable_is_verified_before_launch(self):
         self.window.ready_update = (self.release, None)
         self.payload.write_bytes(b'tampered')
-        with patch('omnipdf.main.updates.download_update', return_value=self.payload), \
+        with patch('bluepencil.main.updates.download_update', return_value=self.payload), \
              patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
-             patch('omnipdf.main.updates.launch_portable_update') as launch, patch.object(QMessageBox, 'warning') as warning:
+             patch('bluepencil.main.updates.launch_portable_update') as launch, patch.object(QMessageBox, 'warning') as warning:
             self.window._offer_update()
             self.wait_for_worker()
             launch.assert_not_called()
@@ -186,8 +188,8 @@ class UpdateUiTests(unittest.TestCase):
         self.window._verified_update = (self.release, self.payload)
         error = updates.UpdateError('Could not start the update executable.')
         error.__cause__ = OSError(22, 'blocked', None, 4551)
-        with patch('omnipdf.i18n.language', return_value='en'), \
-             patch('omnipdf.main.updates.launch_portable_update', side_effect=error), \
+        with patch('bluepencil.i18n.language', return_value='en'), \
+             patch('bluepencil.main.updates.launch_portable_update', side_effect=error), \
              patch.object(QMessageBox, 'warning') as warning:
             self.window._launch_update()
         self.assertIn('Windows security policy', warning.call_args.args[2])
@@ -206,7 +208,7 @@ class UpdateUiTests(unittest.TestCase):
         self.window.ready_update = (self.release, self.payload)
         with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
              patch.object(QMessageBox, 'exec', return_value=QMessageBox.StandardButton.Discard), \
-             patch('omnipdf.main.updates.launch_portable_update') as launch:
+             patch('bluepencil.main.updates.launch_portable_update') as launch:
             self.window._offer_update()
             self.wait_for_worker()
             launch.assert_called_once()
@@ -237,7 +239,7 @@ class UpdateUiTests(unittest.TestCase):
             started.set()
             gate.wait(2)
             return None
-        with patch('omnipdf.main.updates.check_for_update', side_effect=check), patch.object(QMessageBox, 'information') as message:
+        with patch('bluepencil.main.updates.check_for_update', side_effect=check), patch.object(QMessageBox, 'information') as message:
             self.window.check_updates()
             try:
                 self.assertTrue(started.wait(1))
@@ -266,8 +268,8 @@ class UpdateUiTests(unittest.TestCase):
             started.set()
             gate.wait(2)
         answers = [QMessageBox.StandardButton.Discard, QMessageBox.StandardButton.Cancel]
-        with patch('omnipdf.main.updates.verify_update', side_effect=verify), \
-             patch('omnipdf.main.updates.launch_portable_update') as launch, \
+        with patch('bluepencil.main.updates.verify_update', side_effect=verify), \
+             patch('bluepencil.main.updates.launch_portable_update') as launch, \
              patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
              patch.object(QMessageBox, 'exec', side_effect=answers):
             self.window._offer_update()
@@ -284,7 +286,7 @@ class UpdateUiTests(unittest.TestCase):
 
     def test_automatic_update_setting_can_disable_background_requests(self):
         self.window.auto_update_action.setChecked(False)
-        with patch('omnipdf.main.updates.check_for_update') as check:
+        with patch('bluepencil.main.updates.check_for_update') as check:
             self.window.check_updates(automatic=True)
             check.assert_not_called()
         self.assertFalse(self.settings.value('updates/automatic', True, type=bool))
