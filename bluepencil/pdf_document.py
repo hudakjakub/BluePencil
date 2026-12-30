@@ -1,5 +1,6 @@
 import html
 import os
+from collections import Counter
 from dataclasses import dataclass
 from contextlib import nullcontext
 from itertools import groupby
@@ -340,7 +341,7 @@ class PdfDocument:
     def delete_characters(self, page_index, characters):
         self._replace_characters(page_index, characters, '', 11, 0, False)
 
-    def _replace_characters(self, page_index, characters, text, fontsize, color, background):
+    def _replace_characters(self, page_index, characters, text, fontsize, color, background, *, exact_size=False):
         page = self.document[page_index]
         remaining = self.characters(page_index)
         selected = []
@@ -379,6 +380,7 @@ class PdfDocument:
             raise ValueError('The selected area overlaps neighboring text.')
         spans = list(self._visible_spans(page)) if replacements else []
         whole_spans = {tuple(span['bbox']) for span in spans}
+        boxes = []
         before = self._capture()
         try:
             for rect in rectangles:
@@ -395,12 +397,13 @@ class PdfDocument:
                         raise ValueError('The selected area overlaps neighboring text.')
                     align_right = (rotation == 0 and tuple(box) in whole_spans
                                    and self._is_right_aligned(box, spans))
-                    self._insert_replacement(page, box, replacement, fontsize, color, line[0], rotation,
-                                             align_right=align_right)
+                    boxes.extend(self._insert_replacement(page, box, replacement, fontsize, color, line[0],
+                                                          rotation, align_right=align_right, exact_size=exact_size))
         except Exception:
             self._restore_state(before)
             raise
         self._record(before, page_index)
+        return boxes
 
     def render(self, page_index, scale=1.5, clip=None):
         page = self.document[page_index]
@@ -651,7 +654,8 @@ class PdfDocument:
         return right_matches > left_matches
 
     def replace_text(self, page_index, bbox, text, fontsize=11, color=0, background=False, *,
-                     update_previous=False, insert_only=False, characters=None):
+                     update_previous=False, insert_only=False, characters=None, exact_size=False):
+        """Return the new ink bounds for manual sizing. Always erase only the original selection."""
         characters = tuple(characters) if characters is not None else None
         selection = (page_index, tuple(bbox), insert_only, characters)
         if update_previous:
@@ -663,13 +667,12 @@ class PdfDocument:
             original = self._undo.pop()
             try:
                 self._restore_state(original)
-                self.replace_text(page_index, bbox, text, fontsize, color, background,
-                                  insert_only=insert_only, characters=characters)
+                return self.replace_text(page_index, bbox, text, fontsize, color, background,
+                                         insert_only=insert_only, characters=characters, exact_size=exact_size)
             except Exception:
                 self._restore_state(current)
                 self._undo.append(original)
                 raise
-            return
         page = self.document[page_index]
         rect = pymupdf.Rect(bbox)
         if rect.is_empty or rect.is_infinite or not (page.rect * page.derotation_matrix).contains(rect):
@@ -677,9 +680,10 @@ class PdfDocument:
         if not isinstance(text, str) or fontsize <= 0:
             raise ValueError('Enter valid text and font size.')
         if characters is not None:
-            self._replace_characters(page_index, characters, text, fontsize, color, background)
+            boxes = self._replace_characters(page_index, characters, text, fontsize, color, background,
+                                             exact_size=exact_size)
             self._last_replace = (self._undo[-1], *selection)
-            return
+            return boxes
         redaction = pymupdf.Rect(rect)
         lines = () if insert_only else tuple(
             line for block in page.get_text('dict', flags=TEXT_DICT)['blocks'] for line in block.get('lines', ()))
@@ -724,27 +728,81 @@ class PdfDocument:
                 if native and any(char['text'].strip() and redaction.intersects(pymupdf.Rect(char['bbox']))
                                   for char in self.characters(page_index, clip=allowed, include_hidden=True)):
                     raise ValueError('The original text could not be removed safely.')
+            boxes = []
             if text:
-                self._insert_replacement(page, rect, text, fontsize, color, native, rotation,
-                                         align_right=align_right)
+                boxes = self._insert_replacement(page, rect, text, fontsize, color, native, rotation,
+                                                 align_right=align_right, exact_size=exact_size,
+                                                 insert_only=insert_only)
         except Exception:
             self._restore_state(before)
             raise
         self._record(before, page_index)
         self._last_replace = (self._undo[-1], *selection)
+        return boxes
+
+    def _text_obstacles(self, page, rect, insert_only):
+        # Ignore the space between rows and allow a new box to overlay its chosen area.
+        obstacles = []
+        for char in self.characters(page.number):
+            if char['text'].strip():
+                vertical = abs(char['direction'][1]) > 0.5
+                strip = self._text_strip(pymupdf.Rect(char['bbox']), 90 if vertical else 0)
+                if not (insert_only and rect.intersects(strip)):
+                    obstacles.append(strip)
+        for line in self.page_versions[page.number].ocr or ():
+            box = pymupdf.Rect(line['bbox'])
+            if not rect.intersects(box):
+                obstacles.append(box)
+        return obstacles
 
     @staticmethod
-    def _insert_replacement(page, rect, text, fontsize, color, native, rotation, *, align_right=False):
-        if native and PdfDocument._rtl(native['text']) and rotation == 180:
+    def _new_text_bounds(page, previous, obstacles):
+        # Annotations can appear after the new content in the drawing order.
+        bounds = []
+        limit = page.rect * page.derotation_matrix
+        for kind, box in Counter(page.get_bboxlog()) - previous:
+            if kind not in ('fill-text', 'stroke-text'):
+                continue
+            ink = pymupdf.Rect(box)
+            if ink.is_empty:
+                continue
+            # MuPDF pads text bounds by one point.
+            core = ink + (1, 1, -1, -1)
+            if not limit.contains(core) or any(core.intersects(other) for other in obstacles):
+                raise ValueError('The replacement text does not fit in the selected area.')
+            bounds.append(box)
+        return bounds
+
+    @staticmethod
+    def _layout_areas(page, rect, rotation, right, insert_only, exact_size):
+        if not exact_size:
+            yield rect
+            return
+        area = rect * pymupdf.Matrix(rotation)
+        limit = page.rect * page.derotation_matrix * pymupdf.Matrix(rotation)
+        area.y1 = limit.y1
+        # Keep the chosen wrap width first. A long word may need more room.
+        if insert_only:
+            yield area * pymupdf.Matrix(-rotation)
+        if right:
+            area.x0 = limit.x0
+        else:
+            area.x1 = limit.x1
+        yield area * pymupdf.Matrix(-rotation)
+
+    def _insert_replacement(self, page, rect, text, fontsize, color, native, rotation, *,
+                            align_right=False, exact_size=False, insert_only=False):
+        if native and self._rtl(native['text']) and rotation == 180:
             # The logical selection in a right-to-left line runs towards the left.
             rotation = 0
             align_right = True
-        if _needs_shaping(text):
-            PdfDocument._insert_shaped_text(page, rect, text, fontsize, color, rotation, align_right)
-            return
+        if exact_size:
+            previous = Counter(page.get_bboxlog())
+            obstacles = self._text_obstacles(page, rect, insert_only)
+        shaped = _needs_shaping(text)
         font = None
         fallback = False
-        if native and '\n' not in text:
+        if native and not shaped and '\n' not in text:
             # shortcut: replacement uses Segoe UI rather than the original font, use font matching when exact typography is required.
             suffix = 'z' if native['flags'] & 18 == 18 else ('b' if native['flags'] & 16 else ('i' if native['flags'] & 2 else ''))
             fontfile = str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / f'segoeui{suffix}.ttf')
@@ -752,9 +810,11 @@ class PdfDocument:
             fallback = any(not font.has_glyph(ord(char), fallback=False) for char in text)
         rgb = '#%06x' % (color & 0xffffff)
         if font is not None and not fallback:
-            width = font.text_length(text, fontsize=fontsize)
-            available = rect.height if rotation in (90, 270) else rect.width
-            fitted = min(fontsize, native['size'], fontsize * available / width) if width else min(fontsize, native['size'])
+            fitted = fontsize
+            if not exact_size:
+                width = font.text_length(text, fontsize=fontsize)
+                available = rect.height if rotation in (90, 270) else rect.width
+                fitted = min(fontsize, native['size'], fontsize * available / width) if width else min(fontsize, native['size'])
             if fitted < fontsize * 0.7:
                 raise ValueError('The replacement text does not fit in the selected area.')
             origin = native['origin']
@@ -766,20 +826,37 @@ class PdfDocument:
             if inserted < 1:
                 raise ValueError('The replacement text does not fit in the selected area.')
         else:
-            content = html.escape(text).replace('\n', '<br>')
-            alignment = ' text-align: right;' if align_right else ''
-            spare, _ = page.insert_htmlbox(rect, content, css=f'body, p {{ margin: 0; padding: 0; line-height: 1;{alignment} }} * {{ font-family: sans-serif; font-size: {fontsize}pt; color: {rgb}; }}', scale_low=0.7, rotate=rotation)
-            if spare < 0:
+            scale_low = 1 if exact_size else 0.7
+            right = align_right or self._rtl(text)
+            for area in self._layout_areas(page, rect, rotation, right, insert_only, exact_size):
+                if shaped:
+                    if self._insert_shaped_text(page, area, text, fontsize, color, rotation, align_right, scale_low):
+                        break
+                    continue
+                content = html.escape(text).replace('\n', '<br>')
+                alignment = ' text-align: right;' if align_right else ''
+                css = (f'body, p {{ margin: 0; padding: 0; line-height: 1;{alignment} }} '
+                       f'* {{ font-family: sans-serif; font-size: {fontsize}pt; color: {rgb}; }}')
+                spare, _ = page.insert_htmlbox(area, content, css=css, scale_low=scale_low, rotate=rotation)
+                if spare >= 0:
+                    break
+            else:
                 raise ValueError('The replacement text does not fit in the selected area.')
-            if fallback and normalize('NFC', ''.join(text.split())) != normalize('NFC', ''.join(page.get_textbox(rect).split())):
+        boxes = self._new_text_bounds(page, previous, obstacles) if exact_size else []
+        if exact_size and text.strip() and not boxes:
+            raise ValueError('The replacement text does not fit in the selected area.')
+        if fallback:
+            rendered = ''.join(page.get_textbox(pymupdf.Rect(box)) for box in boxes or [rect])
+            if normalize('NFC', ''.join(text.split())) != normalize('NFC', ''.join(rendered.split())):
                 raise ValueError('Some characters in the replacement text cannot be rendered.')
+        return boxes
 
     @staticmethod
     def _rtl(text):
         return next((d != 'L' for d in map(bidirectional, text) if d in ('R', 'AL', 'L')), False)
 
     @staticmethod
-    def _insert_shaped_text(page, rect, text, fontsize, color, rotation, align_right):
+    def _insert_shaped_text(page, rect, text, fontsize, color, rotation, align_right, scale_low):
         # Validate the input before shaping. A ligature's glyph ID need not
         # correspond to any one Unicode character in the font.
         font = pymupdf.Font('helv')
@@ -794,7 +871,7 @@ class PdfDocument:
                 words.append(word)
             paragraphs.append(f'<p dir="{direction}">{" ".join(spans) or "<br>"}</p>')
         if not words:
-            return
+            return True
         align = 'p[dir=ltr] {text-align:right}' if align_right else ''
         css = ('body,p {margin:0; padding:0; line-height:1.35} '
                f'* {{font-family:sans-serif; font-size:{fontsize}pt; color:#{color & 0xffffff:06x}}} {align}')
@@ -802,9 +879,9 @@ class PdfDocument:
         area = rect * pymupdf.Matrix(rotation)
         with pymupdf.open() as document:
             layer = document.new_page(width=area.width, height=area.height)
-            spare, scale = layer.insert_htmlbox(layer.rect, story, scale_low=0.7)
+            spare, scale = layer.insert_htmlbox(layer.rect, story, scale_low=scale_low)
             if spare < 0:
-                raise ValueError('The replacement text does not fit in the selected area.')
+                return False
             # Arabic vowel marks have the Unicode script "Inherited". They
             # can be available in the chosen font but absent in generic lookup.
             if missing:
@@ -846,6 +923,7 @@ class PdfDocument:
             document.update_stream(stream, b'/Span <</ActualText ()>> BDC\n' + glyphs
                                    + b'\nEMC\n' + '\n'.join(logical).encode('ascii'))
             page.show_pdf_page(rect, document, 0, rotate=rotation)
+            return True
 
     @staticmethod
     def _logical_line(line, box, size, y):

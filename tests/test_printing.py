@@ -155,6 +155,11 @@ class PrintingTests(unittest.TestCase):
             dialog.return_value.exec.return_value = QDialog.DialogCode.Rejected
             QTest.keyClick(self.window.view, Qt.Key.Key_P, Qt.KeyboardModifier.ControlModifier)
             dialog.assert_called_once()
+            self.window.select_text(self.window.pdf.spans(0)[0])
+            self.window.text.setFocus()
+            QTest.keyClick(self.window.text, Qt.Key.Key_P, Qt.KeyboardModifier.ControlModifier)
+            self.assertEqual(dialog.call_count, 2)
+            self.window.cancel_selection()
         for _index in range(3):
             self.window.delete_page()
         self.assertFalse(self.window.print_button.isEnabled())

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.32
+
+- Adjust type one point at a time with the arrows next to the font size. The entire field and the page update immediately.
+- Keep the requested size when there is room. If the text would overlap a neighbor or cross the page edge, keep the last valid preview.
+- Let Undo and Redo work on the PDF when the text field has no typing history for that action.
+
 ## 0.1.31
 
 - Open all eight PDF tools directly from the top-left application menu. Remove the extra button beside zoom.

@@ -9,7 +9,7 @@ OCR uses the languages installed in Windows.
 ## Edit a document
 
 1. Open a PDF, JPG or PNG using the open button or by dragging a file into the window. The app asks what to do with unsaved changes before opening another document.
-2. Click a text span or drag across the exact text you want to edit. The side panel opens when you release the mouse. The preview updates automatically shortly after typing stops. If the text does not fit, the last valid version remains visible and the panel explains the problem.
+2. Click a text span or drag across the text you want to edit. The preview updates shortly after you stop typing. Choose a font size or use the arrows to change it one point at a time. The size applies immediately to the entire field, even when only part of the text is selected in the side panel. If the text does not fit, the page keeps the last valid version and the panel explains the problem.
 3. Press **Delete** on the page to remove the selection. Press **Escape** to cancel the selection or active tool. The selection stays on its original page when you scroll.
 4. Click the **T** tool to add a text box. Click once for a default-sized box or drag to choose its size, then start typing. Use the dashed rectangle tool to move, resize or delete an area. Press **Escape** to return to editing the text in its new position.
 5. Text on scanned pages and photographs is recognized in the background. Check recognized text before saving.

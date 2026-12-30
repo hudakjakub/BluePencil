@@ -554,6 +554,93 @@ class EditorTests(unittest.TestCase):
             QTest.keyClick(window.view, key, modifier)
             self.assertIn('Edited', window.pdf.document[0].get_text())
 
+    def test_font_arrows_resize_the_whole_field_immediately_and_undo_once(self):
+        window = self.window
+        span = window.pdf.spans(0)[0]
+        window.select_text(span)
+        window.text.setFocus()
+        cursor = window.text.textCursor()
+        cursor.setPosition(3, cursor.MoveMode.KeepAnchor)
+        window.text.setTextCursor(cursor)
+        for button, size in ((window.font_up, 21), (window.font_up, 22), (window.font_down, 21)):
+            QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+            self.assertEqual(window.font_size.currentData(), size)
+            self.assertEqual(window.text.document().defaultFont().pointSizeF(), size)
+            self.assertEqual(window.text.textCursor().selectedText(), 'INV')
+            self.assertTrue(window.text.hasFocus())
+            self.assertFalse(window.auto_apply_timer.isActive())
+            self.assertFalse(window.pending)
+            sizes = {s['text']: s['size'] for s in window.pdf.spans(0)}
+            self.assertEqual(sizes, {'INVOICE 12345': size, 'TOTAL 120.00 EUR': 14})
+        window.font_size.setCurrentIndex(window.font_size.findData(28))
+        self.assertGreater(window.view.selection_item.boundingRect().width(), pymupdf.Rect(span['bbox']).width)
+        output = self.root / 'larger.pdf'
+        window.pdf.save_copy(output)
+        with pymupdf.open(output) as saved:
+            sizes = {s['text']: s['size'] for b in saved[0].get_text('dict')['blocks']
+                     for line in b.get('lines', ()) for s in line['spans']}
+            self.assertEqual(sizes['INVOICE 12345'], 28)
+        window.text.setFocus()
+        QTest.keyClick(window.text, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(window.pdf.spans(0)[0]['size'], 20)
+        self.assertFalse(window.pdf.can_undo)
+        QTest.keyClick(window.view, Qt.Key.Key_Y, Qt.KeyboardModifier.ControlModifier)
+        self.assertIn(28, [s['size'] for s in window.pdf.spans(0)])
+
+    def test_font_change_preserves_text_undo_and_redo(self):
+        window = self.window
+        window.select_text(window.pdf.spans(0)[0])
+        window.text.setFocus()
+        QTest.keyClicks(window.text, 'A')
+        window.font_up.click()
+        self.assertFalse(window.pending)
+        QTest.keyClick(window.text, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(window.text.toPlainText(), 'INVOICE 12345')
+        QTest.keyClick(window.text, Qt.Key.Key_Y, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(window.text.toPlainText(), 'AINVOICE 12345')
+        self.assertTrue(window.apply_change())
+        self.assertIn(('AINVOICE 12345', 21), [(s['text'], s['size']) for s in window.pdf.spans(0)])
+
+    def test_invalid_font_size_recovers_and_keeps_source_selection(self):
+        window = self.window
+        span = window.pdf.spans(0)[0]
+        window.select_text(span)
+        window.font_up.click()
+        good = window.pdf.render(0).samples
+        window.font_size.setCurrentIndex(window.font_size.findData(96))
+        self.assertFalse(window.edit_error.isHidden())
+        self.assertEqual(window.pdf.render(0).samples, good)
+        window.font_size.setCurrentIndex(window.font_size.findData(24))
+        self.assertTrue(window.edit_error.isHidden())
+        self.assertEqual(window.selection['bbox'], span['bbox'])
+        self.assertIn(24, [s['size'] for s in window.pdf.spans(0)])
+
+    def test_size_before_typing_and_multiline_text_fit_new_box(self):
+        window = self.window
+        window.select_region((40, 190, 200, 212))
+        window.font_up.click()
+        self.assertFalse(window.pdf.dirty)
+        self.assertFalse(window.pending)
+        window.text.setPlainText('First line\nSecond line')
+        window.font_size.setCurrentIndex(window.font_size.findData(24))
+        self.assertFalse(window.pending)
+        self.assertFalse(window.auto_apply_timer.isActive())
+        self.assertEqual([s['size'] for s in window.pdf.spans(0) if 'line' in s['text']], [24, 24])
+        window.font_down.click()
+        self.assertEqual([s['size'] for s in window.pdf.spans(0) if 'line' in s['text']], [23, 23])
+
+    def test_font_steps_support_fractional_sizes_and_limits(self):
+        window = self.window
+        window.select_region((40, 190, 200, 212))
+        window.select_text(dict(window.selection, size=8.6))
+        window.font_up.click()
+        self.assertEqual(window.font_size.currentData(), 9.6)
+        window.font_size.setCurrentIndex(window.font_size.findData(4))
+        self.assertFalse(window.font_down.isEnabled())
+        window.font_size.setCurrentIndex(window.font_size.findData(96))
+        self.assertFalse(window.font_up.isEnabled())
+        self.assertFalse(window.pdf.dirty)
+
     def test_compact_font_picker_keeps_custom_size(self):
         window = self.window
         self.assertFalse(window.font_size.isEditable())

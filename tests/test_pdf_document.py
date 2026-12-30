@@ -763,6 +763,51 @@ class PdfDocumentTests(unittest.TestCase):
         self.assertTrue(self.pdf.undo())
         self.assertIn(span['text'], self.pdf.document[0].get_text())
 
+    def test_manual_font_size_expands_into_clear_space_and_preserves_neighbors(self):
+        span = self.pdf.spans(0)[0]
+        args = (0, span['bbox'], 'Old text')
+        self.pdf.replace_text(*args, fontsize=22, exact_size=True)
+        before = self.pdf.render(0).samples
+        with self.assertRaisesRegex(ValueError, 'does not fit'):
+            self.pdf.replace_text(*args, fontsize=64, exact_size=True, update_previous=True)
+        self.assertEqual(self.pdf.render(0).samples, before)
+        self.pdf.replace_text(*args, fontsize=18, exact_size=True, update_previous=True)
+        self.assertEqual({s['text']: s['size'] for s in self.pdf.spans(0)}, {'Old text': 18, 'Neighbor': 12})
+
+    def test_manual_size_respects_page_edges_and_partial_selection(self):
+        chars = self.pdf.characters(0)[:3]
+        box = self.pdf.spans(0)[0]['bbox']
+        with self.assertRaisesRegex(ValueError, 'does not fit'):
+            self.pdf.replace_text(0, box, 'Old', 30, characters=chars, exact_size=True)
+        with self.assertRaisesRegex(ValueError, 'does not fit'):
+            self.pdf.replace_text(0, box, 'Old text', 96, exact_size=True)
+        self.assertFalse(self.pdf.dirty)
+        self.pdf.replace_text(0, box, 'Old', 13, characters=chars, exact_size=True)
+        self.assertIn('text', self.pdf.document[0].get_text())
+        self.assertTrue(any(c['text'] == 'O' and c['size'] == 13 for c in self.pdf.characters(0)))
+
+    def test_manual_size_gives_a_long_word_room_without_scaling(self):
+        bounds = self.pdf.replace_text(0, (10, 100, 60, 125), 'Customer', 24, insert_only=True, exact_size=True)
+        self.assertGreater(bounds[0][2], 60)
+        self.assertIn(('Customer', 24), [(s['text'], s['size']) for s in self.pdf.spans(0)])
+
+    def test_manual_size_keeps_rotated_text_and_ocr_alignment(self):
+        page = self.pdf.document[0]
+        page.insert_text((100, 185), 'ABC', fontsize=12, rotate=90)
+        page.set_rotation(90)
+        span = next(s for s in self.pdf.spans(0) if s['text'] == 'ABC')
+        boxes = self.pdf.replace_text(0, span['bbox'], 'ABC', 20, exact_size=True)
+        self.assertEqual(len(boxes), 1)
+        self.assertGreater(pymupdf.Rect(boxes[0]).height, pymupdf.Rect(span['bbox']).height)
+        self.assertIn(('ABC', 20), [(s['text'], s['size']) for s in self.pdf.spans(0)])
+        self.pdf.page_versions[0].ocr = [
+            {'text': '100', 'bbox': (240, 110, 270, 125)},
+            {'text': '20', 'bbox': (250, 150, 270, 165)},
+        ]
+        boxes = self.pdf.replace_text(0, (240, 110, 270, 125), '100', 22, exact_size=True)
+        self.assertAlmostEqual(boxes[0][2], 270, delta=2)
+        self.assertLess(boxes[0][0], 240)
+
     def test_native_text_cannot_grow_outside_its_row(self):
         span = self.pdf.spans(0)[0]
         with self.assertRaises(ValueError):

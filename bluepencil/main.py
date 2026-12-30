@@ -884,6 +884,15 @@ class Editor(QMainWindow):
         if (not isinstance(watched, QWidget)
                 or (watched is not self and not self.isAncestorOf(watched))):
             return super().eventFilter(watched, event)
+        if event.type() == QEvent.Type.KeyPress and watched is self.text:
+            # The editor claims undo/redo even when its own history is empty.
+            document = self.text.document()
+            if event.matches(QKeySequence.StandardKey.Undo) and not document.isUndoAvailable():
+                self.undo()
+                return True
+            if event.matches(QKeySequence.StandardKey.Redo) and not document.isRedoAvailable():
+                self.redo()
+                return True
         if event.type() == QEvent.Type.DragLeave:
             # Moving between child widgets must not flash the drop indicator.
             self.drop_leave_timer.start()
@@ -1133,13 +1142,23 @@ class Editor(QMainWindow):
         self.font_size = QComboBox()
         self.font_size.setObjectName('fontSize')
         self.font_size.setFixedSize(80, 28)
-        self.font_size.setToolTip(_('Maximálna veľkosť písma'))
+        self.font_size.setToolTip(_('Veľkosť písma'))
         self.font_size.setAccessibleName(_('Veľkosť písma'))
         for size in (4, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72, 96):
             self.font_size.addItem(f'{size} pt', size)
         self.font_size.setCurrentIndex(self.font_size.findData(11))
-        self.font_size.currentIndexChanged.connect(self._edited)
-        formatting.addWidget(self.font_size)
+        self.font_size.currentIndexChanged.connect(self._font_size_changed)
+        picker = QHBoxLayout()
+        picker.setSpacing(3)
+        picker.addWidget(self.font_size)
+        arrows = QVBoxLayout()
+        arrows.setSpacing(1)
+        self.font_up = self._font_step_button(1)
+        self.font_down = self._font_step_button(-1)
+        arrows.addWidget(self.font_up)
+        arrows.addWidget(self.font_down)
+        picker.addLayout(arrows)
+        formatting.addLayout(picker)
         self.white_background = QCheckBox(_('Biely podklad'))
         self.white_background.setToolTip(_('Biely podklad pod nahradeným textom'))
         self.white_background.toggled.connect(self._edited)
@@ -1454,11 +1473,57 @@ class Editor(QMainWindow):
         self.text.setReadOnly(not editable)
         self.cancel_button.setEnabled(ready and self.selection is not None)
         self.font_size.setEnabled(editable)
+        self.font_up.setEnabled(editable and self.font_size.currentData() < 96)
+        self.font_down.setEnabled(editable and self.font_size.currentData() > 4)
         self.white_background.setEnabled(editable and not self.selection.get('insert_only', False))
         self._update_pagination()
         dirty = bool(self.pdf and self.pdf.dirty) or self.pending
         title = f'{self.pdf.source.name} — {APP_NAME}' if self.pdf else APP_NAME
         self.setWindowTitle(f'{"* " if dirty else ""}{title}')
+
+    def _font_step_button(self, step):
+        button = QToolButton()
+        button.setObjectName('fontStep')
+        button.setFixedSize(26, 16)
+        button.setArrowType(Qt.ArrowType.UpArrow if step > 0 else Qt.ArrowType.DownArrow)
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.setAutoRepeat(True)
+        button.setAutoRepeatInterval(120)
+        label = f"{_('Veľkosť písma')} {step:+d} pt"
+        button.setAccessibleName(label)
+        button.setToolTip(label)
+        button.clicked.connect(lambda: self._select_font_size(self.font_size.currentData() + step))
+        return button
+
+    def _select_font_size(self, size, *, initial=False):
+        size = round(max(4, min(96, size)), 1)
+        self.font_size.blockSignals(True)
+        index = self.font_size.findData(size)
+        if index < 0:
+            index = next((i for i in range(self.font_size.count()) if self.font_size.itemData(i) > size),
+                         self.font_size.count())
+            self.font_size.insertItem(index, f'{size:g} pt', size)
+        self.font_size.setCurrentIndex(index)
+        self.font_size.blockSignals(False)
+        self._font_size_changed(initial=initial)
+
+    def _font_size_changed(self, *, initial=False):
+        if not self._has_editable_selection():
+            return
+        # Changing the plain text document's default keeps the caret, selection and typing history.
+        document = self.text.document()
+        font = document.defaultFont()
+        font.setPointSizeF(self.font_size.currentData())
+        document.setDefaultFont(font)
+        if initial:
+            return
+        self.selection['exact_size'] = True
+        if self.selection.get('insert_only') and not self.edit_applied and self.text.document().isEmpty():
+            self._update_actions()
+            return
+        self.pending = True
+        if not self.apply_change(automatic=True):
+            self._update_actions()
 
     def _edited(self, *args):
         if self._has_editable_selection():
@@ -2183,6 +2248,8 @@ class Editor(QMainWindow):
         if self.selection.get('kind') == 'area':
             self.view.area_page = index
             self.view.highlight_area(self.selection['bbox'], transform)
+        elif self.selection.get('display_boxes'):
+            self.view.highlight_boxes(self.selection['display_boxes'], transform)
         elif 'characters' in self.selection:
             self.view.highlight_characters(self.selection['characters'], transform)
         else:
@@ -2194,8 +2261,11 @@ class Editor(QMainWindow):
             return
         index = self.selection['page_index']
         page = self.pdf.document[index]
-        box = pymupdf.Rect(self.selection['bbox']) * page.rotation_matrix
-        clip = (box + (-14, -8, 14, 8)) & page.rect
+        boxes = self.selection.get('display_boxes') or self.selection.get('boxes', (self.selection['bbox'],))
+        box = pymupdf.Rect(self.selection['bbox'])
+        for bbox in boxes:
+            box.include_rect(pymupdf.Rect(bbox))
+        clip = (box * page.rotation_matrix + (-14, -8, 14, 8)) & page.rect
         if clip.is_empty:
             self.selection_preview.hide()
             return
@@ -2204,7 +2274,7 @@ class Editor(QMainWindow):
         image = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format.Format_RGB888).copy()
         painter = QPainter(image)
         painter.setPen(QPen(QColor('#365f9e'), max(1, scale)))
-        for bbox in self.selection.get('boxes', (self.selection['bbox'],)):
+        for bbox in boxes:
             outline = pymupdf.Rect(bbox) * page.rotation_matrix
             painter.drawRect(QRectF(outline.x0 * scale - pix.x, outline.y0 * scale - pix.y,
                                     outline.width * scale, outline.height * scale))
@@ -2225,16 +2295,9 @@ class Editor(QMainWindow):
         self.edit_applied = False
         self.text_label.setText(_('Text na vloženie') if span.get('insert_only') else _('Náhradný text'))
         self.text.blockSignals(True)
-        self.font_size.blockSignals(True)
         self.text.setPlainText(span['text'])
-        size = round(max(4, min(96, span.get('size', 11))), 1)
-        index = self.font_size.findData(size)
-        if index < 0:
-            index = next((i for i in range(self.font_size.count()) if self.font_size.itemData(i) > size), self.font_size.count())
-            self.font_size.insertItem(index, f'{size:g} pt', size)
-        self.font_size.setCurrentIndex(index)
+        self._select_font_size(span.get('size', 11), initial=True)
         self.text.blockSignals(False)
-        self.font_size.blockSignals(False)
         self.pending = False
         self.edit_error.hide()
         self.restore_highlight()
@@ -2357,11 +2420,12 @@ class Editor(QMainWindow):
         index = self.selection['page_index']
         previous_ocr = self.pdf.page_versions[index].ocr
         try:
-            self.pdf.replace_text(index, self.selection['bbox'], self.text.toPlainText(),
-                                  self.font_size.currentData(), self.selection.get('color', 0),
-                                  self.white_background.isChecked(), update_previous=self.edit_applied,
-                                  insert_only=self.selection.get('insert_only', False),
-                                  characters=self.selection.get('characters'))
+            self.selection['display_boxes'] = self.pdf.replace_text(
+                index, self.selection['bbox'], self.text.toPlainText(),
+                self.font_size.currentData(), self.selection.get('color', 0),
+                self.white_background.isChecked(), update_previous=self.edit_applied,
+                insert_only=self.selection.get('insert_only', False),
+                characters=self.selection.get('characters'), exact_size=self.selection.get('exact_size', False))
         except Exception as exc:
             self.edit_error.setText(_(ERRORS.get(str(exc), str(exc))))
             self.edit_error.show()
@@ -2851,6 +2915,10 @@ QToolButton::menu-indicator { image: none; }
 QTextEdit, QLineEdit, QComboBox { background: #ffffff; border: 1px solid #c8d4e5; border-radius: 5px; padding: 8px; selection-background-color: #c7dbf8; }
 QLineEdit:focus { border-color: #365f9e; }
 QComboBox#fontSize { padding: 2px 6px; }
+QToolButton#fontStep { padding: 0; background: #f0f4fa; border: 1px solid #c8d4e5; border-radius: 3px; }
+QToolButton#fontStep:hover { background: #dce8fb; border-color: #365f9e; }
+QToolButton#fontStep:pressed { background: #c7dbf8; }
+QToolButton#fontStep:disabled { background: #f7f9fc; border-color: #dbe4f1; }
 QCheckBox { spacing: 6px; }
 QCheckBox:disabled { color: #8191a7; }
 QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #8191a7; border-radius: 3px; background: #ffffff; }
