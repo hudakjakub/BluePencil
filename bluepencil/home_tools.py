@@ -5,13 +5,13 @@ from PySide6.QtCore import QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+    QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from .i18n import _
 from .pdf_tools import Job
 from .tool_dialogs import (
-    CONVERSIONS, HINTS, TOOLS, ConversionChoices, compression_summary, default_target, file_list, file_size,
+    CONVERSIONS, HINTS, TOOLS, ConversionChoices, ToolTile, compression_summary, default_target, file_list, file_size,
     home_button, tool_icon, tool_settings,
 )
 from .tool_result import ToolResult
@@ -211,7 +211,7 @@ class HomeTools(QWidget):
         self.buttons = {}
         actions = dict(zip(TOOLS, editor.tool_actions, strict=True))
         for index, key in enumerate(key for key in TOOLS if key not in CONVERSIONS):
-            button = QToolButton()
+            button = ToolTile()
             button.setDefaultAction(actions[key])
             button.setObjectName('pdfTool')
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)

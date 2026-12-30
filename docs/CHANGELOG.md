@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.45
+
+- Center each tool icon and its label together on Home and in PDF Converter, including in maximized windows.
+
 ## 0.1.44
 
 - Choose a file size limit in KB or MB when compressing a PDF. Blue Pencil suggests a limit based on the file size and shows the size before and after compression.

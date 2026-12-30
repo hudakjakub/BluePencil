@@ -6,7 +6,8 @@ from PySide6.QtCore import QLocale, QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QImageReader, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPushButton, QProgressBar, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+    QListWidget, QListWidgetItem, QPushButton, QProgressBar, QSizePolicy, QStyle, QStyleOptionToolButton,
+    QStylePainter, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .i18n import _
@@ -134,6 +135,22 @@ CONVERSIONS = {'word': 'Word', 'slides': 'PowerPoint', 'jpg': 'JPG', 'png': 'PNG
                'images': 'JPG / PNG', 'presentation': 'PowerPoint'}
 
 
+class ToolTile(QToolButton):
+    """Keep the icon and caption together as the tile grows taller."""
+
+    def paintEvent(self, event):
+        option = QStyleOptionToolButton()
+        self.initStyleOption(option)
+        option.icon, option.text = QIcon(), ''
+        painter = QStylePainter(self)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option)
+        self.initStyleOption(option)
+        height = option.iconSize.height() + option.fontMetrics.height() + 10
+        inset = max(0, (self.height() - height) // 2)
+        option.rect = option.rect.adjusted(0, inset, 0, -inset)
+        painter.drawControl(QStyle.ControlElement.CE_ToolButtonLabel, option)
+
+
 class ConversionChoices(QWidget):
     """Keep the two conversion directions distinct, including in the editor."""
 
@@ -155,7 +172,7 @@ class ConversionChoices(QWidget):
                                  (3, _('Do PDF'), ('images', 'presentation'))):
             grid.addWidget(QLabel(title), row, 0, 1, 2)
             for index, key in enumerate(keys):
-                button = QToolButton()
+                button = ToolTile()
                 button.setObjectName('conversionChoice')
                 button.setProperty('action', key)
                 button.setText(CONVERSIONS[key])
