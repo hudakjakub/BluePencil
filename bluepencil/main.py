@@ -1010,7 +1010,13 @@ class Editor(QMainWindow):
         self.open_button = self._tool_button(_('Otvoriť súbor (Ctrl+O)'), 'open', self.open_file, row)
         self.save_button = self._tool_button(_('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)'), 'save', self.save_copy, row,
                                              button_class=QToolButton)
-        self.save_button.setFixedWidth(43)
+        # Center Save in the same 28 px as Open, with a separate area for the arrow.
+        arrow_width = 15
+        arrow_side = 'left' if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else 'right'
+        self.save_button.setFixedWidth(self.open_button.width() + arrow_width)
+        self.save_button.setStyleSheet(
+            f'QToolButton {{ padding-{arrow_side}: {arrow_width + 2}px; }} '
+            f'QToolButton::menu-button {{ width: {arrow_width}px; }}')
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         save_menu = QMenu(self.save_button)
         save_menu.addAction(_('Uložiť PDF'), lambda: self.save_copy())
@@ -1413,15 +1419,16 @@ class Editor(QMainWindow):
             painter.drawLine(22, 4, 22, 20)
         elif symbol == 'open':
             path = QPainterPath()
-            path.moveTo(3, 19)
-            path.lineTo(3, 6)
-            path.lineTo(9, 6)
-            path.lineTo(12, 9)
-            path.lineTo(20, 9)
-            path.moveTo(3, 19)
-            path.lineTo(6, 11)
-            path.lineTo(22, 11)
-            path.lineTo(19, 19)
+            path.moveTo(2, 21)
+            path.lineTo(2, 3)
+            path.lineTo(9, 3)
+            path.lineTo(12, 6)
+            path.lineTo(19, 6)
+            path.lineTo(19, 10)
+            path.moveTo(2, 21)
+            path.lineTo(6, 10)
+            path.lineTo(22, 10)
+            path.lineTo(18, 21)
             path.closeSubpath()
             painter.drawPath(path)
         elif symbol == 'save':

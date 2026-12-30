@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.50
+
+- Enlarge the Open file icon and align Save with the other toolbar icons, keeping its dropdown arrow separate.
+
 ## 0.1.49
 
 - Slide the document, Split PDF and converter settings in from the right. Return to Home or the previous screen from the left.

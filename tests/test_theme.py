@@ -60,6 +60,31 @@ class LightThemeTests(unittest.TestCase):
             file_dialog.close()
             message.close()
 
+    def test_open_and_save_icons_fill_the_same_toolbar_slot(self):
+        window = self.window
+        window.show()
+        self.app.processEvents()
+        window.save_button.setEnabled(True)
+        slot = window.open_button.width()
+
+        def icon_bounds(button):
+            image = button.grab().toImage()
+            scale = image.devicePixelRatio()
+            width = round(slot * scale)
+            # Only measure the main action, leaving the Save dropdown out.
+            origin = image.width() - width if button.isRightToLeft() else 0
+            pixels = [(x, y) for x in range(width) for y in range(image.height())
+                      if image.pixelColor(origin + x, y).red() < 155]
+            self.assertTrue(pixels)
+            xs, ys = zip(*pixels)
+            return (min(xs) + max(xs) + 1) / (2 * scale), (max(ys) - min(ys) + 1) / scale
+
+        open_center, open_height = icon_bounds(window.open_button)
+        save_center, save_height = icon_bounds(window.save_button)
+        self.assertAlmostEqual(open_center, slot / 2, delta=1.5)
+        self.assertAlmostEqual(save_center, slot / 2, delta=1.5)
+        self.assertAlmostEqual(open_height, save_height, delta=2)
+
     def test_edit_drop_zone_has_visible_dashes_and_gaps_on_every_edge(self):
         self.window.resize(1320, 800)
         self.window.show()
