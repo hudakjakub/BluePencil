@@ -221,6 +221,7 @@ class ToolResult(QWidget):
         self._minimum.stop()
         self.check.animation.stop()
         self.path = None
+        self.summary = ''
         self.row.path = None
         self._running = False
         for widget in (self.check, self.status, self.progress, self.row, self.hint, self.open_folder):
@@ -236,10 +237,11 @@ class ToolResult(QWidget):
         self.progress.show()
         self._minimum.start(1250)
 
-    def complete(self, path: Path):
+    def complete(self, path: Path, summary=''):
         if not self._running or self.path is not None:
             return
         self.path = Path(path).absolute()
+        self.summary = summary
         if not self._minimum.isActive():
             self._reveal()
 
@@ -247,7 +249,7 @@ class ToolResult(QWidget):
         if not self._running or self.path is None:
             return
         self._running = False
-        self.status.setText(_('Hotovo'))
+        self.status.setText(self.summary.replace(' · ', '\n') or _('Hotovo'))
         self.progress.setRange(0, 100)
         self.progress.setValue(100)
         self.progress.setAccessibleName(self.status.text())

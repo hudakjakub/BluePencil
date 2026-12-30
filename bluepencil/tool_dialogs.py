@@ -2,10 +2,10 @@
 import multiprocessing
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QLocale, QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QImageReader, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QPushButton, QProgressBar, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -337,6 +337,114 @@ def _arrange_files(parent, action, paths, pattern):
     return [files.item(i).data(Qt.ItemDataRole.UserRole) for i in range(files.count())]
 
 
+def file_size(size):
+    """Use decimal upload limits and never round a smaller file up to the limit."""
+    unit, scale = ('MB', 1_000_000) if size >= 1_000_000 else ('KB', 1_000)
+    if size < 1_000:
+        return f'{size} B'
+    hundredths = size * 100 // scale
+    places = 2 if hundredths % 10 else 1 if hundredths % 100 else 0
+    return QLocale.system().toString(hundredths / 100, 'f', places) + ' ' + unit
+
+
+def compression_summary(job):
+    try:
+        after = job.target.stat().st_size
+    except OSError:
+        return _('Hotovo')
+    return _('Pôvodne {before} · Teraz {after}').format(
+        before=file_size(job.original_size), after=file_size(after))
+
+
+class CompressionSettings(QWidget):
+    LIMITS = (100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 20_000_000)
+
+    def __init__(self, dialog):
+        super().__init__()
+        self.source_size = None
+        self.automatic = True
+        self.set_valid = dialog.set_valid
+        dialog.submit.setText(_('Zmenšiť PDF'))
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
+        label = QLabel(_('Cieľová veľkosť'))
+        layout.addWidget(label)
+        self.target = QComboBox()
+        self.target.setAccessibleName(label.text())
+        label.setBuddy(self.target)
+        for limit in self.LIMITS:
+            self.target.addItem(_('Menej ako {size}').format(size=file_size(limit)), limit)
+        self.target.addItem(_('Vlastný limit'), 'custom')
+        self.target.addItem(_('Bez straty kvality'), None)
+        self.target.setCurrentIndex(self.target.findData(5_000_000))
+        layout.addWidget(self.target)
+        row = QHBoxLayout()
+        self.custom = QDoubleSpinBox()
+        self.custom.setAccessibleName(_('Vlastný limit'))
+        self.custom.setMinimumHeight(30)
+        self.custom.setDecimals(3)
+        self.custom.setRange(0.001, 10_000)
+        self.custom.setSingleStep(0.1)
+        self.custom.setValue(5)
+        row.addWidget(self.custom, 1)
+        self.units = QComboBox()
+        self.units.setAccessibleName(_('Cieľová veľkosť'))
+        self.units.addItem('MB', 1_000_000)
+        self.units.addItem('KB', 1_000)
+        row.addWidget(self.units)
+        layout.addLayout(row)
+        self.hint = QLabel(wordWrap=True)
+        self.hint.setObjectName('muted')
+        layout.addWidget(self.hint)
+        self.target.currentIndexChanged.connect(self._refresh)
+        self.target.activated.connect(self._selected)
+        self.custom.valueChanged.connect(self._refresh)
+        self.units.currentIndexChanged.connect(self._switch_units)
+        self._refresh()
+
+    def _selected(self):
+        self.automatic = False
+        if self.target.currentData() == 'custom':
+            self.custom.setFocus()
+            self.custom.selectAll()
+
+    def _switch_units(self):
+        kb = self.units.currentText() == 'KB'
+        value = self.custom.value() * (1000 if kb else 0.001)
+        self.custom.setDecimals(0 if kb else 3)
+        self.custom.setRange(1 if kb else 0.001, 10_000_000 if kb else 10_000)
+        self.custom.setSingleStep(10 if kb else 0.1)
+        self.custom.setValue(value)
+        self._refresh()
+
+    def set_source(self, size):
+        self.source_size = size
+        if self.automatic:
+            limit = next((v for v in reversed(self.LIMITS) if v <= size), None)
+            self.target.setCurrentIndex(self.target.findData(limit) if limit else self.target.count() - 1)
+            self.units.setCurrentIndex(1 if size < 1_000_000 else 0)
+            self.custom.setValue((limit or size * 0.8) / self.units.currentData())
+        self._refresh()
+
+    def settings(self):
+        limit = self.target.currentData()
+        if limit == 'custom':
+            limit = round(self.custom.value() * self.units.currentData())
+        return dict(max_bytes=limit, original_size=self.source_size)
+
+    def _refresh(self):
+        custom = self.target.currentData() == 'custom'
+        self.units.setVisible(custom)
+        self.custom.setVisible(custom)
+        limit = self.settings()['max_bytes']
+        already_small = limit is not None and self.source_size is not None and self.source_size < limit
+        self.hint.setText(_('PDF je už menšie ako zvolený limit.') if already_small
+                          else _('Obrázky môžu stratiť časť detailov.'))
+        self.hint.setVisible(limit is not None)
+        self.set_valid(not already_small)
+
+
 def tool_settings(dialog, action):
     """Build the same controls for the editor dialog and Home panel."""
     if action in ('jpg', 'png'):
@@ -355,8 +463,8 @@ def tool_settings(dialog, action):
         dpi.setCurrentIndex(dpi.findData(150))
         return lambda: dict(dpi=dpi.currentData())
     if action == 'compress':
-        smaller = dialog.add(QCheckBox(_('Zmenšiť aj veľké obrázky (150 dpi)')))
-        return lambda: dict(downsample=smaller.isChecked())
+        dialog.compression = dialog.add(CompressionSettings(dialog))
+        return dialog.compression.settings
     if action in ('unlock', 'lock'):
         lock = action == 'lock'
 
@@ -395,7 +503,11 @@ def _options(parent, job, source):
     if job.action in ('jpg', 'png'):
         dialog.add(QLabel(_(HINTS[job.action]), wordWrap=True))
     settings = tool_settings(dialog, job.action)
-    if field := dialog.findChild(QLineEdit):
+    if job.action == 'compress':
+        dialog.heading.setText(source.name + '\n' + _('Veľkosť súboru: {size}').format(size=file_size(job.original_size)))
+        dialog.compression.set_source(job.original_size)
+        dialog.compression.target.setFocus()
+    elif field := dialog.findChild(QLineEdit):
         field.setFocus()
     if not dialog.exec():
         return False
@@ -477,6 +589,13 @@ def prepare_job(editor, action, path=None):
         paths = [Path(name)]
     source = paths[0]
     job = Job(action, paths, source)
+    if action == 'compress':
+        if current:
+            snapshot = editor.pdf.compression_snapshot()
+            job.sources = [snapshot]
+            job.original_size = editor.pdf.compression_size(snapshot)
+        else:
+            job.original_size = source.stat().st_size
     if action in ('compress', 'lock', 'unlock', 'jpg', 'png') and not _options(editor, job, source):
         return None
     target = (_output_folder(editor, action, source) if action in ('jpg', 'png')
@@ -484,12 +603,10 @@ def prepare_job(editor, action, path=None):
     if target is None:
         return None
     job.target = target
-    if current and editor.pdf.source in paths:
+    if current and action != 'compress' and editor.pdf.source in paths:
         # A saved copy need not match the file that the editor originally opened.
         snapshot = editor.pdf.document.tobytes()
         job.sources = [snapshot if path == editor.pdf.source else path for path in paths]
-        if action == 'compress' and not editor.pdf.dirty and editor.pdf.source.is_file():
-            job.original_size = editor.pdf.source.stat().st_size
     return job
 
 

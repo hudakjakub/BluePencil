@@ -28,6 +28,51 @@ class PdfDocumentTests(unittest.TestCase):
         self.pdf.close()
         self.temp.cleanup()
 
+    def test_compression_size_tracks_the_original_revision_across_save_as_and_undo(self):
+        original_size = self.source.stat().st_size
+        self.assertEqual(self.pdf.compression_size(self.pdf.document.tobytes()), original_size)
+        self.pdf.duplicate_page(0)
+        snapshot = self.pdf.document.tobytes()
+        self.assertGreater(len(snapshot), original_size)
+        self.assertEqual(self.pdf.compression_size(snapshot), len(snapshot))
+        copy = self.root / 'edited.pdf'
+        self.pdf.save_copy(copy)
+        self.assertFalse(self.pdf.dirty)
+        snapshot = self.pdf.document.tobytes()
+        self.assertEqual(self.pdf.compression_size(snapshot), len(snapshot))
+        self.assertTrue(self.pdf.undo())
+        self.assertTrue(self.pdf.dirty)
+        self.assertEqual(self.pdf.compression_size(self.pdf.document.tobytes()), original_size)
+        self.assertTrue(self.pdf.redo())
+        snapshot = self.pdf.document.tobytes()
+        self.assertEqual(self.pdf.compression_size(snapshot), len(snapshot))
+        reopened = PdfDocument(copy)
+        try:
+            self.assertEqual(reopened.compression_size(reopened.document.tobytes()), copy.stat().st_size)
+        finally:
+            reopened.close()
+
+    def test_compression_size_tracks_replaced_pdf_and_image_imports(self):
+        self.pdf.duplicate_page(0)
+        self.pdf.save_copy(self.source, replace_source=True)
+        size = self.source.stat().st_size
+        self.assertEqual(self.pdf.compression_size(self.pdf.document.tobytes()), size)
+        self.assertTrue(self.pdf.undo())
+        snapshot = self.pdf.document.tobytes()
+        self.assertEqual(self.pdf.compression_size(snapshot), len(snapshot))
+        self.assertTrue(self.pdf.redo())
+        self.assertEqual(self.pdf.compression_size(self.pdf.document.tobytes()), size)
+
+        image = self.root / 'page.png'
+        self.pdf.render(0).save(image)
+        imported = PdfDocument(image)
+        try:
+            snapshot = imported.document.tobytes()
+            self.assertNotEqual(len(snapshot), image.stat().st_size)
+            self.assertEqual(imported.compression_size(snapshot), len(snapshot))
+        finally:
+            imported.close()
+
     def test_recovers_a_pdf_with_a_missing_xref_stream_size(self):
         broken = self.root / 'recoverable.pdf'
         with pymupdf.open(self.source) as original:
@@ -80,6 +125,8 @@ class PdfDocumentTests(unittest.TestCase):
         before = self.pdf.render(0).samples
         self.pdf.page_versions[0].ocr = [{'text': 'Žltý dokument 12345', 'bbox': (35, 122, 225, 145), 'size': 13}]
         self.pdf.save_copy(self.source, replace_source=True, searchable=True)
+        with pymupdf.open('pdf', self.pdf.compression_snapshot()) as snapshot:
+            self.assertEqual(snapshot[0].get_text().count('Žltý dokument 12345'), 1)
         for _ in range(2):
             with pymupdf.open(self.source) as saved:
                 self.assertIn('Žltý dokument 12345', saved[0].get_text())

@@ -29,6 +29,7 @@ class Job:
     allow_signed: bool = False
     original_size: int | None = None
     dpi: int = 150
+    max_bytes: int | None = None
 
 
 def page_ranges(text, count):
@@ -85,7 +86,7 @@ def _verify_pdf(path, count=None, password=None):
             page.get_displaylist()
 
 
-def _write_pdf(doc, path, *, password=None, compress=False):
+def _write_pdf(doc, path, *, password=None, compress=False, max_bytes=None):
     options = dict(garbage=4 if compress else 3, deflate=True)
     if compress:
         options.update(deflate_images=True, deflate_fonts=True, use_objstms=1, compression_effort=100)
@@ -98,7 +99,45 @@ def _write_pdf(doc, path, *, password=None, compress=False):
     else:
         options.update(encryption=pymupdf.PDF_ENCRYPT_NONE)
     doc.save(path, **options)
+    if max_bytes is not None and path.stat().st_size >= max_bytes:
+        return False
     _verify_pdf(path, doc.page_count, password)
+    return True
+
+
+def _compress(doc, source, job, path):
+    before = (job.original_size or len(source)) if isinstance(source, bytes) else source.stat().st_size
+    limit = job.max_bytes
+    if limit is None:
+        if job.downsample:
+            doc.rewrite_images(dpi_threshold=200, dpi_target=150, quality=85, bitonal=False)
+        _write_pdf(doc, path, compress=True)
+        if path.stat().st_size >= before:
+            raise ToolError('Súbor sa už nedá viac zmenšiť.')
+        return
+
+    unreachable = 'Tento limit sa nepodarilo dosiahnuť. Skúste väčšiu veľkosť.'
+    if type(limit) is not int or limit <= 0:
+        raise ToolError(unreachable)
+    if before < limit:
+        raise ToolError('PDF je už menšie ako zvolený limit.')
+    _write_pdf(doc, path, compress=True)
+    if path.stat().st_size < limit:
+        return
+    if not any(page.get_image_info() for page in doc):
+        raise ToolError(unreachable)
+
+    # Start every attempt from the same verified lossless PDF so JPEG losses
+    # never accumulate. Only change embedded images, keeping page objects live.
+    candidate = path.with_suffix('.attempt.pdf')
+    for dpi, quality in ((200, 90), (150, 82), (120, 72), (96, 60), (72, 45)):
+        with pymupdf.open(path) as trial:
+            trial.rewrite_images(dpi_threshold=dpi + 1, dpi_target=dpi, quality=quality, bitonal=False)
+            fits = _write_pdf(trial, candidate, compress=True, max_bytes=limit)
+        if fits:
+            os.replace(candidate, path)
+            return
+    raise ToolError(unreachable)
 
 
 def _append_image(doc, source):
@@ -205,12 +244,7 @@ def _create(job, path):
                     part.insert_pdf(doc, from_page=first, to_page=last, annots=True, widgets=True)
                     _write_pdf(part, path / f'{index:0{len(str(len(groups)))}d}.pdf')
         elif job.action == 'compress':
-            if job.downsample:
-                doc.rewrite_images(dpi_threshold=200, dpi_target=150, quality=85, bitonal=False)
-            _write_pdf(doc, path, compress=True)
-            before = job.original_size or (len(source) if isinstance(source, bytes) else source.stat().st_size)
-            if path.stat().st_size >= before:
-                raise ToolError('Súbor sa už nedá viac zmenšiť.')
+            _compress(doc, source, job, path)
         elif job.action in ('lock', 'unlock'):
             _write_pdf(doc, path, password=job.password if job.action == 'lock' else None)
         elif job.action in ('word', 'slides'):

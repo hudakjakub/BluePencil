@@ -102,6 +102,7 @@ class PdfDocument:
         self._last_replace = None
         self._revision = object()
         self._saved_revision = self._revision
+        self._source_revision = self._revision if self.source.suffix.casefold() == '.pdf' else None
         self.page_versions = [PageVersion() for _ in self.document]
 
     def _verify_recovery(self):
@@ -118,6 +119,21 @@ class PdfDocument:
     @property
     def dirty(self):
         return self._revision is not self._saved_revision
+
+    def compression_snapshot(self):
+        snapshot = self._snapshot()
+        if self.searchable_source:
+            # Save in place adds the OCR layer to the file, not to the editable pages.
+            with pymupdf.open('pdf', snapshot) as output:
+                self._add_searchable_text(output)
+                return output.tobytes()
+        return snapshot
+
+    def compression_size(self, snapshot):
+        # Save As clears the dirty flag without changing the original file.
+        if self._revision is self._source_revision:
+            return self._source_stamp[2]
+        return len(snapshot)
 
     @property
     def page_count(self):
@@ -1109,6 +1125,7 @@ class PdfDocument:
                     raise ValueError('The original PDF changed on disk. Save a copy or reopen the file.')
                 os.replace(temp, target)
                 self._source_stamp = self._file_stamp(target)
+                self._source_revision = self._revision
                 self.searchable_source = searchable
             elif os.name == 'nt':
                 os.rename(temp, target)

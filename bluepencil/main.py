@@ -1991,7 +1991,10 @@ class Editor(QMainWindow):
             if error:
                 self._error(ValueError(error))
                 return
-            self.statusBar().showMessage(_('Uložené do {path}').format(path=job.target))
+            saved = _('Uložené do {path}').format(path=job.target)
+            if job.action == 'compress' and not self.on_home:
+                saved = tool_dialogs.compression_summary(job) + '    ' + saved
+            self.statusBar().showMessage(saved)
             if job.action in ('merge', 'compress', 'lock', 'unlock', 'presentation', 'images'):
                 self.recent.remember(job.target)
             return True

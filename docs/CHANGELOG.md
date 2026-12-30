@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.44
+
+- Choose a file size limit in KB or MB when compressing a PDF. Blue Pencil suggests a limit based on the file size and shows the size before and after compression.
+- Try lossless compression first. If the file is still too large, reduce image quality in steps while keeping text and links intact. A separate lossless option keeps image quality unchanged.
+
 ## 0.1.43
 
 - Keep the app name in the window title and simplify the Home menu.

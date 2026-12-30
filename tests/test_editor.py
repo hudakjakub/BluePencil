@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QLabel, QLin
 
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
-from bluepencil.tool_dialogs import Options, TOOLS
+from bluepencil.tool_dialogs import Options, TOOLS, compression_summary, file_size
 
 
 class EditorTests(unittest.TestCase):
@@ -969,6 +969,69 @@ class EditorTests(unittest.TestCase):
             self.assertFalse(panel.buttons[key].isVisible())
         panel.back.click()
         self.assertTrue(all(b.isVisible() for b in panel.buttons.values()))
+
+    def test_home_compression_suggests_a_limit_and_keeps_an_explicit_choice(self):
+        w = self.window
+        w.show_home()
+        panel = w.home_tools
+        panel.buttons['compress'].click()
+        form = panel.form
+        controls = form.compression
+        self.assertFalse(form.submit.isEnabled())
+        form.set_files([self.source])
+        self.assertIsNone(form.job().max_bytes)
+        self.assertIn(file_size(self.source.stat().st_size), form.filename.text())
+        large = self.root / 'large.pdf'
+        large.write_bytes(self.source.read_bytes().ljust(2_500_000, b' '))
+        form.set_files([large])
+        self.assertEqual(form.job().max_bytes, 2_000_000)
+        controls.target.setCurrentIndex(controls.target.findData('custom'))
+        controls.target.activated.emit(controls.target.currentIndex())
+        controls.custom.setValue(1.25)
+        self.assertEqual(form.job().max_bytes, 1_250_000)
+        controls.units.setCurrentIndex(1)
+        self.assertEqual(controls.custom.value(), 1250)
+        controls.custom.setValue(501)
+        controls.units.setCurrentIndex(0)
+        self.assertEqual(form.job().max_bytes, 501_000)
+        form.set_files([self.source])
+        self.assertEqual(form.job().max_bytes, 501_000)
+        self.assertFalse(form.submit.isEnabled())
+        self.assertEqual(controls.hint.text(), _('PDF je už menšie ako zvolený limit.'))
+        form.set_files([large])
+        job = form.job()
+        self.assertTrue(form.submit.isEnabled())
+        form.submit.click()
+        QTest.qWait(1350)
+        self.assertTrue(panel.result.row.isVisible())
+        self.assertLess(job.target.stat().st_size, 501_000)
+        self.assertEqual(panel.result.status.text(), compression_summary(job).replace(' · ', '\n'))
+        self.assertEqual(large.stat().st_size, 2_500_000)
+
+    def test_compress_in_editor_uses_current_pages_and_honors_cancel(self):
+        w = self.window
+        w.duplicate_page()
+        def choose(dialog):
+            c = dialog.compression
+            self.assertIn(file_size(c.source_size), dialog.heading.text())
+            c.target.setCurrentIndex(c.target.findData('custom'))
+            c.custom.setValue(1)
+            self.assertTrue(dialog.submit.isEnabled())
+            dialog.submit.click()
+            return dialog.result()
+
+        with patch.object(Options, 'exec', choose), patch.object(QFileDialog, 'getSaveFileName',
+                return_value=(str(self.root / 'small.pdf'), '')), patch.object(w, '_execute_job') as execute:
+            w.run_tool('compress')
+        job = execute.call_args.args[0]
+        self.assertEqual(job.max_bytes, 1000)
+        self.assertEqual(job.original_size, len(job.sources[0]))
+        with pymupdf.open('pdf', job.sources[0]) as pdf:
+            self.assertEqual(pdf.page_count, 3)
+        with patch.object(Options, 'exec', return_value=0), patch.object(w, '_execute_job') as execute:
+            w.run_tool('compress')
+            execute.assert_not_called()
+        self.assertTrue(w.pdf.dirty)
 
     def test_home_lock_requires_matching_passwords_and_recovers_on_failure(self):
         w = self.window

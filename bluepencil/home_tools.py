@@ -11,7 +11,8 @@ from PySide6.QtWidgets import (
 from .i18n import _
 from .pdf_tools import Job
 from .tool_dialogs import (
-    CONVERSIONS, HINTS, TOOLS, ConversionChoices, default_target, file_list, home_button, tool_icon, tool_settings,
+    CONVERSIONS, HINTS, TOOLS, ConversionChoices, compression_summary, default_target, file_list, file_size,
+    home_button, tool_icon, tool_settings,
 )
 from .tool_result import ToolResult
 from .transitions import prepare_transition
@@ -121,6 +122,11 @@ class ToolForm(QWidget):
         self.valid = valid
         self.submit.setEnabled(valid and self.source is not None)
 
+    def clear_passwords(self):
+        if self.action in ('lock', 'unlock'):
+            for field in self.findChildren(QLineEdit):
+                field.clear()
+
     def accepts(self, paths):
         return bool(paths and (self.multi or len(paths) == 1) and
                     all(p.suffix.lower() in self.extensions and p.is_file() for p in paths))
@@ -131,6 +137,12 @@ class ToolForm(QWidget):
         if self.multi:
             self.append_files(paths)
         else:
+            if self.action == 'compress':
+                try:
+                    size = paths[0].stat().st_size
+                except OSError:
+                    return
+                self.compression.set_source(size)
             self.source = paths[0]
             self.filename.setToolTip(str(self.source))
             self._fit_name()
@@ -143,8 +155,11 @@ class ToolForm(QWidget):
 
     def _fit_name(self):
         if self.source:
-            self.filename.setText(self.filename.fontMetrics().elidedText(
-                self.source.name, Qt.TextElideMode.ElideMiddle, max(50, self.filename.width())))
+            name = self.filename.fontMetrics().elidedText(
+                self.source.name, Qt.TextElideMode.ElideMiddle, max(50, self.filename.width()))
+            if self.action == 'compress':
+                name += '\n' + _('Veľkosť súboru: {size}').format(size=file_size(self.compression.source_size))
+            self.filename.setText(name)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -309,8 +324,7 @@ class HomeTools(QWidget):
 
     def _discard_form(self):
         if self.form:
-            for field in self.form.findChildren(QLineEdit):
-                field.clear()
+            self.form.clear_passwords()
             self.body.removeWidget(self.form)
             self.form.hide()
             self.form.deleteLater()
@@ -387,9 +401,9 @@ class HomeTools(QWidget):
         self.result.start()
         self.editor._update_actions()
         if self.editor._execute_job(job):
-            for field in self.form.findChildren(QLineEdit):
-                field.clear()
-            self.result.complete(job.target)
+            self.form.clear_passwords()
+            summary = compression_summary(job) if job.action == 'compress' else ''
+            self.result.complete(job.target, summary)
         else:
             self.result.reset()
             self.result.hide()
