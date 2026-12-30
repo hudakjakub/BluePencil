@@ -6,7 +6,7 @@ This program comes with no warranty. You may redistribute and modify it under
 the terms of its license.
 
 Source code and build instructions for each release:
-https://github.com/hudakjakub/OmniPDF
+https://github.com/hudakjakub/BluePencil
 
 ## PyMuPDF and MuPDF
 

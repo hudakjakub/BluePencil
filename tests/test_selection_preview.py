@@ -9,8 +9,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import pymupdf
 from PySide6.QtWidgets import QApplication
 
-from omnipdf.main import Editor
-from omnipdf.pdf_document import PdfDocument
+from bluepencil.main import Editor
+from bluepencil.pdf_document import PdfDocument
 
 
 class SelectionPreviewTests(unittest.TestCase):

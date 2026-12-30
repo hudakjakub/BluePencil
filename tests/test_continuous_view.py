@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from omnipdf.main import PageView
+from bluepencil.main import PageView
 
 
 class ContinuousViewTests(unittest.TestCase):

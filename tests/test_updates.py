@@ -8,7 +8,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request
 
-from omnipdf import updates
+from bluepencil import updates
 
 
 class UpdateTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class UpdateTests(unittest.TestCase):
         self.assertIsNone(self.check(self.metadata(), "0.11.0"))
 
     def test_only_the_portable_asset_is_used(self):
-        previous_asset = 'OmniPDF-Setup-windows-x64.exe'
+        previous_asset = 'BluePencil-Setup-windows-x64.exe'
         url = self.url.rsplit('/', 1)[0] + '/' + previous_asset
         data = self.metadata()
         data['assets'].insert(0, {'name': previous_asset, 'browser_download_url': url,
@@ -142,7 +142,7 @@ class UpdateTests(unittest.TestCase):
     def test_launch_args(self):
         release = self.check(self.metadata())
         path = f'C:/temp/{self.filename}'
-        target = 'C:/Apps/Renamed Omni PDF.exe'
+        target = 'C:/Apps/Renamed Blue Pencil.exe'
         with patch.object(updates.subprocess, "Popen") as popen:
             updates.launch_portable_update(path, target, 42, release)
         self.assertEqual(popen.call_args.args[0], [path, '--apply-portable-update', target, '42',

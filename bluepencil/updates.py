@@ -26,7 +26,7 @@ TIMEOUT = 30
 _HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 _VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 _HASH = re.compile(r"[0-9a-fA-F]{64}\Z")
-PORTABLE_NAME = 'OmniPDF-windows-x64.exe'
+PORTABLE_NAME = 'BluePencil-windows-x64.exe'
 
 
 class UpdateError(Exception):
@@ -76,7 +76,7 @@ class _Redirects(HTTPRedirectHandler):
 
 def _open(url):
     try:
-        return build_opener(_Redirects()).open(Request(url, headers={"User-Agent": "OmniPDF-Updater", "Accept": "application/vnd.github+json"}), timeout=TIMEOUT)
+        return build_opener(_Redirects()).open(Request(url, headers={"User-Agent": "BluePencil-Updater", "Accept": "application/vnd.github+json"}), timeout=TIMEOUT)
     except HTTPError:
         raise
     except (OSError, URLError, ValueError) as exc:
@@ -258,7 +258,7 @@ def apply_portable_update(source, target, parent_pid, version, checksum, size, *
         release = Release(version, f'https://github.com/{RELEASE_REPOSITORY}/releases/download/v{version}/{PORTABLE_NAME}',
                           checksum, int(size))
         original = target.stat()
-        directory = Path(tempfile.mkdtemp(prefix='.omnipdf-update-', dir=target.parent))
+        directory = Path(tempfile.mkdtemp(prefix='.bluepencil-update-', dir=target.parent))
         staged = directory / PORTABLE_NAME
         backup = directory / 'previous.exe'
         shutil.copyfile(source, staged)

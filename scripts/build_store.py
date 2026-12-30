@@ -9,8 +9,8 @@ import tempfile
 from xml.sax.saxutils import escape, quoteattr
 
 from scripts.build_windows import ROOT, VERSION, validate_version
-from omnipdf.app_info import STORE_DISPLAY_NAME
-from omnipdf.i18n import LANGUAGES
+from bluepencil.app_info import STORE_DISPLAY_NAME
+from bluepencil.i18n import LANGUAGES
 
 
 def manifest(name, publisher, publisher_display_name, display_name, version):
@@ -50,7 +50,7 @@ def manifest(name, publisher, publisher_display_name, display_name, version):
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
   </Dependencies>
   <Applications>
-    <Application Id="OmniPDF" Executable="OmniPDF.exe"
+    <Application Id="BluePencil" Executable="BluePencil.exe"
         uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
       <uap:VisualElements DisplayName={quoteattr(display_name)} Description="Local PDF editor for Windows"
           Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png"
@@ -82,11 +82,11 @@ def pack_app(source, output, identity, packer):
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
-    if not (source / 'OmniPDF.exe').is_file() or not (source / '_internal').is_dir():
+    if not (source / 'BluePencil.exe').is_file() or not (source / '_internal').is_dir():
         raise FileNotFoundError('Run scripts/build_windows.py --store-layout first')
     output.parent.mkdir(parents=True, exist_ok=True)
     app = QApplication.instance() or QApplication([])
-    icon = QIcon(str(ROOT / 'omnipdf' / 'assets' / 'omni-light.svg'))
+    icon = QIcon(str(ROOT / 'bluepencil' / 'assets' / 'blue-pencil-light.svg'))
     with tempfile.TemporaryDirectory(prefix='store-package-', dir=ROOT / 'build') as folder:
         stage = Path(folder)
         shutil.copytree(source, stage, dirs_exist_ok=True)
@@ -113,8 +113,8 @@ def main():
     packer = makeappx_path()
     if not args.pack_only:
         subprocess.run([sys.executable, '-m', 'scripts.build_windows', '--store-layout'], check=True, cwd=ROOT)
-    pack_app(ROOT / 'build' / 'store-app' / 'OmniPDF',
-             ROOT / 'build' / 'store' / 'OmniPDF-x64.msix', identity, packer)
+    pack_app(ROOT / 'build' / 'store-app' / 'BluePencil',
+             ROOT / 'build' / 'store' / 'BluePencil-x64.msix', identity, packer)
 
 
 if __name__ == '__main__':

@@ -46,7 +46,7 @@ def set_app_id() -> None:
         set_id = ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID
         set_id.argtypes = [ctypes.c_wchar_p]
         set_id.restype = ctypes.c_int32
-        set_id("OmniPDF.Editor")
+        set_id("BluePencil.Editor")
     except (OSError, AttributeError):
         pass
 
@@ -57,7 +57,7 @@ def create_app_mutex():
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
     kernel.CreateMutexW.restype = ctypes.c_void_p
-    handle = kernel.CreateMutexW(None, False, 'OmniPDF.App')
+    handle = kernel.CreateMutexW(None, False, 'BluePencil.App')
     if not handle:
         raise OSError('Could not create the application update mutex.')
     return handle

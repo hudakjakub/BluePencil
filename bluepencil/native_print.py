@@ -43,7 +43,7 @@ def helper_ready(helper):
 
 
 def print_native(document, helper):
-    with tempfile.TemporaryDirectory(prefix='omnipdf-print-') as folder:
+    with tempfile.TemporaryDirectory(prefix='bluepencil-print-') as folder:
         for index in range(document.page_count):
             page = document.document[index]
             scale = min(300 / 72, math.sqrt(16_000_000 / page.rect.get_area()))

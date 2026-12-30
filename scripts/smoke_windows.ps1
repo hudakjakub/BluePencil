@@ -20,14 +20,14 @@ function Test-SmokeResult([string]$Path, [string]$Version) {
     }
 }
 
-$portable = Get-Item -LiteralPath release/OmniPDF-windows-x64.exe
+$portable = Get-Item -LiteralPath release/BluePencil-windows-x64.exe
 $version = $portable.VersionInfo.ProductVersion.Trim()
 $digest = (Get-FileHash -LiteralPath $portable.FullName).Hash
 $tempRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
-$trial = (New-Item -ItemType Directory -Path (Join-Path $tempRoot ('omnipdf-smoke-' + [guid]::NewGuid().ToString('N')))).FullName
+$trial = (New-Item -ItemType Directory -Path (Join-Path $tempRoot ('bluepencil-smoke-' + [guid]::NewGuid().ToString('N')))).FullName
 $normalOutput = Join-Path $trial 'portable.json'
 $updatedOutput = Join-Path $trial 'updated.json'
-$target = Join-Path $trial 'Renamed Omni PDF.exe'
+$target = Join-Path $trial 'Renamed Blue Pencil.exe'
 try {
     Invoke-CheckedProcess -File $portable.FullName -Arguments @('--smoke-test', '--output', ('"' + $normalOutput + '"'))
     Test-SmokeResult $normalOutput $version
@@ -44,7 +44,7 @@ try {
 } finally {
     $deadline = [DateTime]::UtcNow.AddSeconds(20)
     do {
-        $running = @(Get-Process -Name 'Renamed Omni PDF' -ErrorAction SilentlyContinue | Where-Object Path -eq $target)
+        $running = @(Get-Process -Name 'Renamed Blue Pencil' -ErrorAction SilentlyContinue | Where-Object Path -eq $target)
         if (!$running) { break }
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::UtcNow -lt $deadline)

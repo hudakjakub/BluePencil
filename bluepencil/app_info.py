@@ -2,6 +2,6 @@
 
 APP_NAME = 'Blue Pencil'
 STORE_DISPLAY_NAME = f'{APP_NAME} – Easy PDF Editor'
-VERSION = '0.1.26'
-RELEASE_REPOSITORY = 'hudakjakub/OmniPDF'
+VERSION = '0.1.27'
+RELEASE_REPOSITORY = 'hudakjakub/BluePencil'
 PROJECT_URL = f'https://github.com/{RELEASE_REPOSITORY}'

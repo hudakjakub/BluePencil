@@ -7,4 +7,4 @@ if not exist "%PROJECT_ROOT%\.venv\Scripts\pythonw.exe" (
     pause
     exit /b 1
 )
-start "" /d "%PROJECT_ROOT%" "%PROJECT_ROOT%\.venv\Scripts\pythonw.exe" -m omnipdf %*
+start "" /d "%PROJECT_ROOT%" "%PROJECT_ROOT%\.venv\Scripts\pythonw.exe" -m bluepencil %*

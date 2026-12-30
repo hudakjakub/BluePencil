@@ -11,8 +11,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from omnipdf.app_info import APP_NAME, VERSION
-from omnipdf.updates import PORTABLE_NAME
+from bluepencil.app_info import APP_NAME, VERSION
+from bluepencil.updates import PORTABLE_NAME
 
 
 def validate_version(version, tag=None):
@@ -82,7 +82,7 @@ def main():
         raise SystemExit('Windows is required for the build')
     from PySide6.QtCore import QLibraryInfo
     from PySide6.QtWidgets import QApplication
-    from omnipdf.i18n import LANGUAGES, QT_CATALOGS
+    from bluepencil.i18n import LANGUAGES, QT_CATALOGS
 
     os.chdir(ROOT)
     build = ROOT / 'build' / 'release-inputs'
@@ -129,24 +129,24 @@ def main():
     release = ROOT / 'build' / 'store-app' if store_layout else ROOT / 'release'
     release.mkdir(exist_ok=True)
     app = QApplication.instance() or QApplication([])
-    write_windows_icon(ROOT / 'omnipdf' / 'assets' / 'omni.svg', build / 'omni.ico')
+    write_windows_icon(ROOT / 'bluepencil' / 'assets' / 'blue-pencil.svg', build / 'blue-pencil.ico')
     (build / 'version.txt').write_text(version_metadata(VERSION), encoding='utf-8')
     qt_translations = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath))
     translations = [qt_translations / f'qtbase_{QT_CATALOGS.get(code, code)}.qm'
                     for code in sorted(LANGUAGES - {'en'})]
-    translations = [(str(path), 'omnipdf/translations') for path in translations if path.is_file()]
+    translations = [(str(path), 'bluepencil/translations') for path in translations if path.is_file()]
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
                     '--onedir' if store_layout else '--onefile', '--windowed',
-                    '--name', 'OmniPDF' if store_layout else Path(PORTABLE_NAME).stem,
+                    '--name', 'BluePencil' if store_layout else Path(PORTABLE_NAME).stem,
                     '--distpath', str(release), '--specpath', str(build),
                     '--workpath', str(ROOT / 'build' / ('store-work' if store_layout else 'portable-work')),
-                    '--paths', str(ROOT), '--icon', str(build / 'omni.ico'), '--version-file', str(build / 'version.txt'),
+                    '--paths', str(ROOT), '--icon', str(build / 'blue-pencil.ico'), '--version-file', str(build / 'version.txt'),
                     *sum((['--add-data', f'{ROOT / name};{dest}'] for name, dest in
-                          [('omnipdf/assets', 'omnipdf/assets'), ('omnipdf/windows_ocr.ps1', 'omnipdf'), ('LICENSE', '.'), ('docs/THIRD_PARTY_NOTICES.md', 'docs'),
+                          [('bluepencil/assets', 'bluepencil/assets'), ('bluepencil/windows_ocr.ps1', 'bluepencil'), ('LICENSE', '.'), ('docs/THIRD_PARTY_NOTICES.md', 'docs'),
                            (str(native_printer), 'windows_print'),
-                           ('omnipdf/locales', 'omnipdf/locales'),
+                           ('bluepencil/locales', 'bluepencil/locales'),
                            (str(licenses), 'licenses'), *translations]), []),
-                    'omnipdf/main.py'], check=True, env=build_environment())
+                    'bluepencil/main.py'], check=True, env=build_environment())
 
 
 if __name__ == '__main__':

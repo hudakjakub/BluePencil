@@ -21,21 +21,21 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
-from omnipdf.pdf_document import PdfDocument, SignedPdfError, character_lines
-from omnipdf.windows_ocr import recognize
-from omnipdf.app_info import APP_NAME, VERSION, PROJECT_URL
-from omnipdf.i18n import _, configure_language
-from omnipdf import updates
-from omnipdf.native_print import helper_ready, print_native
-from omnipdf.window_chrome import configure_title_bar, set_app_id, create_app_mutex, release_app_mutex, is_packaged_process
+from bluepencil.pdf_document import PdfDocument, SignedPdfError, character_lines
+from bluepencil.windows_ocr import recognize
+from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
+from bluepencil.i18n import _, configure_language
+from bluepencil import updates
+from bluepencil.native_print import helper_ready, print_native
+from bluepencil.window_chrome import configure_title_bar, set_app_id, create_app_mutex, release_app_mutex, is_packaged_process
 
 
 def project_root():
     return Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
 
 
-APP_ICON = project_root() / 'omnipdf' / 'assets' / 'omni.svg'
-APP_ICON_LIGHT = APP_ICON.with_name('omni-light.svg')
+APP_ICON = project_root() / 'bluepencil' / 'assets' / 'blue-pencil.svg'
+APP_ICON_LIGHT = APP_ICON.with_name('blue-pencil-light.svg')
 
 
 ERRORS = {
@@ -511,7 +511,7 @@ class OcrWorker(QThread):
         self.derotation = page.derotation_matrix
         self.bounds = page.rect * self.derotation
         self.native = [pymupdf.Rect(s['bbox']) for s in document.spans(index)]
-        self.temp = tempfile.TemporaryDirectory(prefix='omnipdf-ocr-')
+        self.temp = tempfile.TemporaryDirectory(prefix='bluepencil-ocr-')
         self.image_path = Path(self.temp.name) / 'page.png'
         try:
             document.render(index, self.scale).save(self.image_path)
@@ -550,7 +550,7 @@ class UpdateWorker(QThread):
                 return
             if self.download is not None:
                 self.downloading.emit()
-                cache = Path(tempfile.gettempdir()) / 'OmniPDF' / 'updates'
+                cache = Path(tempfile.gettempdir()) / 'BluePencil' / 'updates'
                 executable = updates.download_update(self.download, cache, cancelled=self.isInterruptionRequested,
                     progress=lambda total, size: self.progress.emit(total * 100 // size))
                 if not self.isInterruptionRequested():
@@ -843,7 +843,7 @@ class Editor(QMainWindow):
         self._closing_after_update = False
         self._close_approved = False
         self.store_managed = is_packaged_process()
-        self.settings = QSettings('OmniPDF', 'OmniPDF')
+        self.settings = QSettings('BluePencil', 'BluePencil')
         self.update_timer = QTimer(self)
         self.update_timer.setInterval(6 * 60 * 60 * 1000)
         self.update_timer.timeout.connect(lambda: self.check_updates(automatic=True))
@@ -2861,10 +2861,10 @@ def smoke_test(application, output):
     try:
         root = project_root()
         result['resources_ok'] = all((root / path).is_file() for path in
-            ('omnipdf/assets/omni.svg', 'omnipdf/assets/check.svg', 'omnipdf/windows_ocr.ps1', 'LICENSE', 'docs/THIRD_PARTY_NOTICES.md'))
+            ('bluepencil/assets/blue-pencil.svg', 'bluepencil/assets/check.svg', 'bluepencil/windows_ocr.ps1', 'LICENSE', 'docs/THIRD_PARTY_NOTICES.md'))
         if result['frozen']:
             result['resources_ok'] = result['resources_ok'] and (root / 'windows_print' / 'WindowsPrint.exe').is_file()
-        with tempfile.TemporaryDirectory(prefix='omnipdf-smoke-') as directory:
+        with tempfile.TemporaryDirectory(prefix='bluepencil-smoke-') as directory:
             source = Path(directory) / 'source.pdf'
             with pymupdf.open() as document:
                 document.new_page().insert_text((50, 80), 'Original text', fontsize=12)

@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from omnipdf.windows_ocr import recognize
-from omnipdf.main import project_root
+from bluepencil.windows_ocr import recognize
+from bluepencil.main import project_root
 
 
 class ProjectLayoutTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class ProjectLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'smoke.json'
             env = {**os.environ, 'QT_QPA_PLATFORM': 'offscreen'}
-            result = subprocess.run([sys.executable, '-m', 'omnipdf', '--smoke-test', '--output', str(output)],
+            result = subprocess.run([sys.executable, '-m', 'bluepencil', '--smoke-test', '--output', str(output)],
                                     capture_output=True, text=True, env=env, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             data = json.loads(output.read_text(encoding='utf-8'))
@@ -28,7 +28,7 @@ class ProjectLayoutTests(unittest.TestCase):
             self.assertTrue(data['pdf_render_ok'])
 
     def test_ocr_helper_is_packaged_with_its_module(self):
-        with patch('omnipdf.windows_ocr.subprocess.Popen') as popen:
+        with patch('bluepencil.windows_ocr.subprocess.Popen') as popen:
             process = popen.return_value.__enter__.return_value
             process.communicate.return_value = b'[]', b''
             process.poll.return_value = 0
@@ -37,7 +37,7 @@ class ProjectLayoutTests(unittest.TestCase):
         arguments = popen.call_args.args[0]
         script = Path(arguments[arguments.index('-File') + 1])
         self.assertTrue(script.is_file())
-        self.assertEqual(script.parent.name, 'omnipdf')
+        self.assertEqual(script.parent.name, 'bluepencil')
 
 
 if __name__ == '__main__':

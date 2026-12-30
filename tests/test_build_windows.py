@@ -31,8 +31,8 @@ class BuildTests(unittest.TestCase):
         with patch.dict('os.environ', {'QT_QPA_PLATFORM': 'offscreen'}):
             app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as folder:
-            path = Path(folder) / 'omni.ico'
-            write_windows_icon(ROOT / 'omnipdf' / 'assets' / 'omni.svg', path)
+            path = Path(folder) / 'blue-pencil.ico'
+            write_windows_icon(ROOT / 'bluepencil' / 'assets' / 'blue-pencil.svg', path)
             buffer = QBuffer()
             buffer.setData(path.read_bytes())
         reader = QImageReader(buffer, b'ico')

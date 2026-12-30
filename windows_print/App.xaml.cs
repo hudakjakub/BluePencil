@@ -11,7 +11,7 @@ using Windows.Graphics.Printing.OptionDetails;
 using Windows.Storage;
 using WinRT.Interop;
 
-namespace OmniPrint;
+namespace BluePencilPrint;
 
 public partial class App : Application
 {
