@@ -26,7 +26,7 @@ Other shortcuts: **Ctrl+O** opens a file, **Ctrl+Z** undoes, **Ctrl+Y** or **Ctr
 
 ## PDF tools
 
-Pick a tool on the welcome screen or click the Blue Pencil icon at the top left. When a document is open, the tools use the current pages, including unsaved edits. Unlock and PowerPoint to PDF ask for a separate file. Outputs always use new names.
+Pick a tool on the welcome screen or click the Blue Pencil icon at the top left. In the editor, tools use the current pages, including unsaved edits. Unavailable tools appear grey. Split requires at least two pages. Unlock works on the protected original. Choose PowerPoint to PDF from the welcome screen. Outputs always use new names.
 
 - **Merge PDFs** lets you drag files into order or move them with the arrow buttons.
 - **Split PDF** creates a folder with one file per page. Clear the checkbox and enter ranges such as `1–3, 5` for two files containing pages 1 through 3 and page 5.

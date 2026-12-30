@@ -78,6 +78,27 @@ def tool_icon(action):
     return QIcon(icon)
 
 
+def tool_available(editor, action):
+    pdf = editor.pdf
+    if pdf is None:
+        return True  # The welcome screen lets each tool pick its own input.
+    if not pdf.page_count or action == 'presentation':
+        return False
+    if action == 'split':
+        return pdf.page_count > 1
+    if action == 'unlock':
+        # A PDF with only an owner password may open with full editing rights.
+        # Unlock needs the original encrypted bytes, not an edited snapshot.
+        if (editor.pending or pdf.dirty or pdf.can_undo or not pdf.document.name
+                or pdf.document.xref_get_key(-1, 'Encrypt')[0] == 'null'):
+            return False
+        try:
+            return pdf._file_stamp(pdf.source) == pdf._source_stamp
+        except OSError:
+            return False
+    return True
+
+
 def add_tool_actions(editor):
     actions = []
     for action, label in TOOLS.items():
@@ -99,6 +120,7 @@ def build_tool_grid(actions, empty_layout):
         button.setIconSize(QSize(22, 22))
         button.setMinimumHeight(52)
         button.clicked.connect(entry.trigger)
+        entry.enabledChanged.connect(button.setEnabled)
         button.setToolTip(entry.toolTip())
         grid.addWidget(button, index // 4, index % 4)
         grid.setColumnStretch(index % 4, 1)
@@ -243,6 +265,8 @@ def _options(parent, job, source):
 
 
 def prepare_job(editor, action, path=None):
+    if action == 'unlock' and path is None and editor.pdf is not None:
+        path = editor.pdf.source
     current = (editor.pdf and editor.pdf.page_count and path is None
                and action not in ('unlock', 'presentation'))
     if current and editor.pending and not editor.apply_change():

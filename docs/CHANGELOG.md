@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.33
+
+- Dim unavailable PDF tools as the document changes. Split needs at least two pages. Unlock requires a protected original, and PowerPoint input is available from the welcome screen.
+
 ## 0.1.32
 
 - Adjust type one point at a time with the arrows next to the font size. The entire field and the page update immediately.

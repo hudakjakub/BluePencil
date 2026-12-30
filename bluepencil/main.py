@@ -1441,6 +1441,11 @@ class Editor(QMainWindow):
         self.splitter.handle(2).setEnabled(True)
         self._queue_scroll_sync()
 
+    def _update_tool_actions(self):
+        busy = self._busy()
+        for key, action in zip(tool_dialogs.TOOLS, self.tool_actions, strict=True):
+            action.setEnabled(not busy and tool_dialogs.tool_available(self, key))
+
     def _update_actions(self):
         ready = self.pdf is not None and not self._busy()
         has_pages = ready and self.pdf.page_count > 0
@@ -1448,8 +1453,7 @@ class Editor(QMainWindow):
         editable = ready and has_editable_selection
         self._set_editor_open(has_editable_selection)
         self.open_button.setEnabled(not self._busy())
-        for action in self.tool_actions:
-            action.setEnabled(not self._busy())
+        self._update_tool_actions()
         for widget in (self.save_button, self.print_button, self.find_button, self.region_button, self.cover_button, self.minus_button, self.fit_button, self.plus_button, self.view):
             widget.setEnabled(has_pages)
         self.undo_button.setEnabled(ready and self.pdf.can_undo)
@@ -1692,7 +1696,7 @@ class Editor(QMainWindow):
             QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
 
     def run_tool(self, action, path=None):
-        if self._busy():
+        if self._busy() or (path is None and not tool_dialogs.tool_available(self, action)):
             return
         job = None
         try:
@@ -1700,6 +1704,7 @@ class Editor(QMainWindow):
             if not job:
                 return
             self._running_tool = True
+            self._update_tool_actions()
             error = tool_dialogs.execute(self, job)
             if error == 'signed':
                 if not self._confirm_signed_pdf():
@@ -2556,6 +2561,7 @@ class Editor(QMainWindow):
         progress.setAutoClose(False)
         progress.setAutoReset(False)
         self._searchable_progress = progress
+        self._update_tool_actions()
         self.ocr_timer.start(0)
         try:
             accepted = progress.exec() == QProgressDialog.DialogCode.Accepted
@@ -2729,6 +2735,7 @@ class Editor(QMainWindow):
 
     def _start_update_worker(self, verification=None, download=None):
         self.update_worker = UpdateWorker(self, verification, download)
+        self._update_tool_actions()
         self.update_worker.completed.connect(self._update_completed)
         self.update_worker.failed.connect(self._update_failed)
         self.update_worker.downloading.connect(lambda: self.check_updates_action.setText(_('Sťahuje sa aktualizácia…')))
@@ -2775,6 +2782,7 @@ class Editor(QMainWindow):
     def _update_finished(self):
         worker = self.update_worker
         self.update_worker = None
+        self._update_tool_actions()
         worker.deleteLater()
         if self.update_progress is not None:
             self.update_progress.close()

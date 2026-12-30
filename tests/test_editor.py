@@ -12,7 +12,7 @@ import pymupdf
 from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton
 
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
@@ -663,11 +663,75 @@ class EditorTests(unittest.TestCase):
             for entry, (key, label) in zip(actions[:len(TOOLS)], TOOLS.items(), strict=True):
                 self.assertEqual(entry.text(), _(label))
                 self.assertIsNone(entry.menu())
-                entry.trigger()
-                run.assert_called_once_with(key)
-                run.reset_mock()
+                self.assertEqual(entry.isEnabled(), key not in ('presentation', 'unlock'))
+                if entry.isEnabled():
+                    entry.trigger()
+                    run.assert_called_once_with(key)
+                    run.reset_mock()
         self.assertTrue(actions[len(TOOLS)].isSeparator())
         self.assertNotIn(window.searchable_action, actions)
+
+    def test_available_tools_follow_page_count_history_and_image_import(self):
+        window = self.window
+        actions = dict(zip(TOOLS, window.tool_actions, strict=True))
+        window.delete_page()
+        self.assertFalse(actions['split'].isEnabled())
+        self.assertTrue(actions['merge'].isEnabled())
+        with patch('bluepencil.tool_dialogs.prepare_job') as prepare:
+            for key in ('split', 'unlock', 'presentation'):
+                window.run_tool(key)
+            prepare.assert_not_called()
+        window.delete_page()
+        self.assertFalse(any(action.isEnabled() for action in actions.values()))
+        window.undo()
+        self.assertTrue(actions['lock'].isEnabled())
+        self.assertFalse(actions['split'].isEnabled())
+        window.undo()
+        self.assertTrue(actions['split'].isEnabled())
+        window.open_file(path=self.root / 'scan.png')
+        self.assertEqual({name for name, action in actions.items() if action.isEnabled()},
+                         {'merge', 'compress', 'word', 'slides', 'lock'})
+        window.duplicate_page()
+        self.assertTrue(actions['split'].isEnabled())
+
+    def test_welcome_tools_can_pick_inputs_and_pause_while_processing(self):
+        window = Editor()
+        self.addCleanup(window.close)
+        buttons = window.empty.findChildren(QPushButton, 'pdfTool')
+        self.assertEqual(len(buttons), len(TOOLS))
+        self.assertTrue(all(action.isEnabled() for action in window.tool_actions))
+        self.assertTrue(all(button.isEnabled() for button in buttons))
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')) as choose:
+            for key in ('presentation', 'unlock'):
+                next(button for button in buttons if button.text() == _(TOOLS[key])).click()
+            self.assertEqual(choose.call_count, 2)
+
+        during = []
+        def working(parent, job):
+            during.extend(item.isEnabled() for item in [*window.tool_actions, *buttons])
+
+        with patch('bluepencil.tool_dialogs.prepare_job', return_value=Mock()), \
+                patch('bluepencil.tool_dialogs.execute', side_effect=working) as execute:
+            window.run_tool('word')
+            execute.assert_called_once()
+        self.assertFalse(any(during))
+        self.assertTrue(all(button.isEnabled() for button in buttons))
+
+    def test_unlock_uses_the_open_encrypted_original_only_when_unmodified(self):
+        source = self.root / 'owner-password.pdf'
+        with pymupdf.open(self.source) as doc:
+            doc.save(source, encryption=pymupdf.PDF_ENCRYPT_AES_256, owner_pw='owner')
+        window = self.window
+        window.open_file(path=source)
+        unlock = next(a for a in window.tool_actions if a.text() == _(TOOLS['unlock']))
+        self.assertTrue(unlock.isEnabled())
+        with patch.object(QFileDialog, 'getOpenFileName') as choose, \
+                patch('bluepencil.tool_dialogs._options', return_value=False) as options:
+            unlock.trigger()
+            choose.assert_not_called()
+            self.assertEqual(options.call_args.args[1].sources, [source])
+        window.duplicate_page()
+        self.assertFalse(unlock.isEnabled())
 
     def test_save_menu_offers_plain_and_searchable_pdf(self):
         window = self.window
