@@ -1,4 +1,9 @@
 {
+  "Home": "ホーム",
+  "Recently edited": "最近編集したファイル",
+  "Back to document": "文書に戻る",
+  "Clear list": "リストをクリア",
+  "Files you edit and save will appear here.": "編集して保存したファイルがここに表示されます。",
   "Save as searchable PDF…": "検索可能な PDF として保存…",
   "Save PDF": "PDF を保存",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "PDF を保存（Ctrl+S または Ctrl+Shift+S）",

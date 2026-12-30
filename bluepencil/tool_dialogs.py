@@ -80,7 +80,7 @@ def tool_icon(action):
 
 def tool_available(editor, action):
     pdf = editor.pdf
-    if pdf is None:
+    if editor.on_home or pdf is None:
         return True  # The welcome screen lets each tool pick its own input.
     if not pdf.page_count or action == 'presentation':
         return False
@@ -112,6 +112,7 @@ def add_tool_actions(editor):
 
 def build_tool_grid(actions, empty_layout):
     grid = QGridLayout()
+    grid.setContentsMargins(0, 0, 0, 0)
     grid.setSpacing(10)
     for index, entry in enumerate(actions):
         button = QPushButton(entry.text())
@@ -128,7 +129,7 @@ def build_tool_grid(actions, empty_layout):
     block.setMaximumWidth(900)
     block.setLayout(grid)
     empty_layout.addSpacing(15)
-    empty_layout.addWidget(block, alignment=Qt.AlignmentFlag.AlignHCenter)
+    empty_layout.addWidget(block)
 
 
 class Options(QDialog):
@@ -263,9 +264,9 @@ def split_job(editor, pdf, ranges):
 
 
 def prepare_job(editor, action, path=None):
-    if action == 'unlock' and path is None and editor.pdf is not None:
+    if action == 'unlock' and path is None and not editor.on_home and editor.pdf is not None:
         path = editor.pdf.source
-    current = (editor.pdf and editor.pdf.page_count and path is None
+    current = (not editor.on_home and editor.pdf and editor.pdf.page_count and path is None
                and action not in ('unlock', 'presentation'))
     if current and editor.pending and not editor.apply_change():
         return None

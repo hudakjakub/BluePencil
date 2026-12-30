@@ -1,4 +1,9 @@
 {
+  "Home": "Kezdőlap",
+  "Recently edited": "Legutóbb szerkesztett fájlok",
+  "Back to document": "Vissza a dokumentumhoz",
+  "Clear list": "Lista törlése",
+  "Files you edit and save will appear here.": "Itt jelennek meg a szerkesztett és mentett fájlok.",
   "Save as searchable PDF…": "Mentés kereshető PDF-ként…",
   "Save PDF": "PDF mentése",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "PDF mentése (Ctrl+S vagy Ctrl+Shift+S)",

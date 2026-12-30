@@ -1,4 +1,9 @@
 {
+  "Home": "Ana sayfa",
+  "Recently edited": "Son düzenlenenler",
+  "Back to document": "Belgeye dön",
+  "Clear list": "Listeyi temizle",
+  "Files you edit and save will appear here.": "Düzenleyip kaydettiğiniz dosyalar burada görünür.",
   "Save as searchable PDF…": "Aranabilir PDF olarak kaydet…",
   "Save PDF": "PDF kaydet",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "PDF kaydet (Ctrl+S veya Ctrl+Shift+S)",

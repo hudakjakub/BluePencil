@@ -1,4 +1,9 @@
 {
+  "Home": "Pradžia",
+  "Recently edited": "Neseniai redaguoti",
+  "Back to document": "Grįžti į dokumentą",
+  "Clear list": "Išvalyti sąrašą",
+  "Files you edit and save will appear here.": "Čia matysite failus, kuriuos redaguosite ir įrašysite.",
   "Save as searchable PDF…": "Įrašyti kaip PDF su paieškos galimybe…",
   "Save PDF": "Įrašyti PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Įrašyti PDF (Ctrl+S arba Ctrl+Shift+S)",

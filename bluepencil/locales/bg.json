@@ -1,4 +1,9 @@
 {
+  "Home": "Начало",
+  "Recently edited": "Последно редактирани",
+  "Back to document": "Към документа",
+  "Clear list": "Изчистване на списъка",
+  "Files you edit and save will appear here.": "Тук ще се показват файловете, които редактирате и запазвате.",
   "Save as searchable PDF…": "Запазване като PDF с възможност за търсене…",
   "Save PDF": "Запазване на PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Запазване на PDF (Ctrl+S или Ctrl+Shift+S)",

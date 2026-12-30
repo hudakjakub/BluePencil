@@ -1,4 +1,9 @@
 {
+  "Home": "الرئيسية",
+  "Recently edited": "الملفات المعدّلة مؤخرًا",
+  "Back to document": "العودة إلى المستند",
+  "Clear list": "مسح القائمة",
+  "Files you edit and save will appear here.": "ستظهر هنا الملفات التي تعدّلها وتحفظها.",
   "Save as searchable PDF…": "حفظ بتنسيق PDF قابل للبحث…",
   "Save PDF": "حفظ PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "حفظ PDF (Ctrl+S أو Ctrl+Shift+S)",

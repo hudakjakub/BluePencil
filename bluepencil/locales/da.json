@@ -1,4 +1,9 @@
 {
+  "Home": "Start",
+  "Recently edited": "Senest redigeret",
+  "Back to document": "Tilbage til dokumentet",
+  "Clear list": "Ryd liste",
+  "Files you edit and save will appear here.": "Filer, du redigerer og gemmer, vises her.",
   "Save as searchable PDF…": "Gem som søgbar PDF…",
   "Save PDF": "Gem PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Gem PDF (Ctrl+S eller Ctrl+Shift+S)",

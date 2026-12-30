@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.35
+
+- Go Home without closing the current document. Return to the same draft with **Back to document** or Escape.
+- Reopen recently saved PDFs from Home. Remove a single entry or clear the local list without deleting files.
+
 ## 0.1.34
 
 - Split a PDF in a grid of page previews. Click the scissors between pages, leave out individual pages or save one PDF per page.

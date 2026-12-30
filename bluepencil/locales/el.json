@@ -1,4 +1,9 @@
 {
+  "Home": "Αρχική",
+  "Recently edited": "Πρόσφατα επεξεργασμένα",
+  "Back to document": "Επιστροφή στο έγγραφο",
+  "Clear list": "Εκκαθάριση λίστας",
+  "Files you edit and save will appear here.": "Εδώ θα εμφανίζονται τα αρχεία που επεξεργάζεστε και αποθηκεύετε.",
   "Save as searchable PDF…": "Αποθήκευση ως PDF με δυνατότητα αναζήτησης…",
   "Save PDF": "Αποθήκευση PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Αποθήκευση PDF (Ctrl+S ή Ctrl+Shift+S)",

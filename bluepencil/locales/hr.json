@@ -1,4 +1,9 @@
 {
+  "Home": "Početna",
+  "Recently edited": "Nedavno uređene datoteke",
+  "Back to document": "Natrag na dokument",
+  "Clear list": "Očisti popis",
+  "Files you edit and save will appear here.": "Ovdje će se prikazati datoteke koje uredite i spremite.",
   "Save as searchable PDF…": "Spremi kao pretraživi PDF…",
   "Save PDF": "Spremi PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Spremi PDF (Ctrl+S ili Ctrl+Shift+S)",

@@ -1,4 +1,9 @@
 {
+  "Home": "Главная",
+  "Recently edited": "Недавно изменённые",
+  "Back to document": "Вернуться к документу",
+  "Clear list": "Очистить список",
+  "Files you edit and save will appear here.": "Здесь появятся файлы, которые вы отредактируете и сохраните.",
   "Save as searchable PDF…": "Сохранить как PDF с возможностью поиска…",
   "Save PDF": "Сохранить PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Сохранить PDF (Ctrl+S или Ctrl+Shift+S)",

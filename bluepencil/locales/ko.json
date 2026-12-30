@@ -1,4 +1,9 @@
 {
+  "Home": "홈",
+  "Recently edited": "최근 편집한 파일",
+  "Back to document": "문서로 돌아가기",
+  "Clear list": "목록 지우기",
+  "Files you edit and save will appear here.": "편집하고 저장한 파일이 여기에 표시됩니다.",
   "Save as searchable PDF…": "검색 가능한 PDF로 저장…",
   "Save PDF": "PDF 저장",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "PDF 저장(Ctrl+S 또는 Ctrl+Shift+S)",

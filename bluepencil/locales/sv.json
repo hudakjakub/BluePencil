@@ -1,4 +1,9 @@
 {
+  "Home": "Start",
+  "Recently edited": "Nyligen redigerade",
+  "Back to document": "Tillbaka till dokumentet",
+  "Clear list": "Rensa listan",
+  "Files you edit and save will appear here.": "Filer som du redigerar och sparar visas här.",
   "Save as searchable PDF…": "Spara som sökbar PDF…",
   "Save PDF": "Spara PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Spara PDF (Ctrl+S eller Ctrl+Shift+S)",

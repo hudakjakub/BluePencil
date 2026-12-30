@@ -7,6 +7,11 @@ from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
 
 
 EN = {
+    'Domov': 'Home',
+    'Naposledy upravené': 'Recently edited',
+    'Späť k dokumentu': 'Back to document',
+    'Vymazať zoznam': 'Clear list',
+    'Tu sa zobrazia súbory, ktoré upravíte a uložíte.': 'Files you edit and save will appear here.',
     'Uložiť ako prehľadávateľné PDF…': 'Save as searchable PDF…',
     'Uložiť PDF': 'Save PDF',
     'Uložiť PDF (Ctrl+S alebo Ctrl+Shift+S)': 'Save PDF (Ctrl+S or Ctrl+Shift+S)',

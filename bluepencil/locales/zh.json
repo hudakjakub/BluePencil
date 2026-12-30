@@ -1,4 +1,9 @@
 {
+  "Home": "主页",
+  "Recently edited": "最近编辑",
+  "Back to document": "返回文档",
+  "Clear list": "清空列表",
+  "Files you edit and save will appear here.": "您编辑并保存的文件会显示在这里。",
   "Save as searchable PDF…": "另存为可搜索的 PDF…",
   "Save PDF": "保存 PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "保存 PDF（Ctrl+S 或 Ctrl+Shift+S）",

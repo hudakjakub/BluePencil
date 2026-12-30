@@ -1,4 +1,9 @@
 {
+  "Home": "Inicio",
+  "Recently edited": "Editados recientemente",
+  "Back to document": "Volver al documento",
+  "Clear list": "Vaciar lista",
+  "Files you edit and save will appear here.": "Aquí aparecerán los archivos que edites y guardes.",
   "Save as searchable PDF…": "Guardar como PDF con texto buscable…",
   "Save PDF": "Guardar PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Guardar PDF (Ctrl+S o Ctrl+Shift+S)",

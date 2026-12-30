@@ -1,4 +1,9 @@
 {
+  "Home": "होम",
+  "Recently edited": "हाल ही में संपादित",
+  "Back to document": "दस्तावेज़ पर वापस जाएँ",
+  "Clear list": "सूची साफ़ करें",
+  "Files you edit and save will appear here.": "आप जिन फ़ाइलों को संपादित करके सहेजेंगे, वे यहाँ दिखेंगी।",
   "Save as searchable PDF…": "खोज योग्य PDF के रूप में सहेजें…",
   "Save PDF": "PDF सहेजें",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "PDF सहेजें (Ctrl+S या Ctrl+Shift+S)",

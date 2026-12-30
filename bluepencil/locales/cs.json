@@ -1,4 +1,9 @@
 {
+  "Home": "Domů",
+  "Recently edited": "Naposledy upravené",
+  "Back to document": "Zpět k dokumentu",
+  "Clear list": "Vymazat seznam",
+  "Files you edit and save will appear here.": "Zde se zobrazí soubory, které upravíte a uložíte.",
   "Save as searchable PDF…": "Uložit jako prohledávatelné PDF…",
   "Save PDF": "Uložit PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Uložit PDF (Ctrl+S nebo Ctrl+Shift+S)",

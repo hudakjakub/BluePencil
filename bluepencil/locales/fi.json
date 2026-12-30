@@ -1,4 +1,9 @@
 {
+  "Home": "Aloitus",
+  "Recently edited": "Viimeksi muokatut",
+  "Back to document": "Takaisin asiakirjaan",
+  "Clear list": "Tyhjennä luettelo",
+  "Files you edit and save will appear here.": "Muokkaamasi ja tallentamasi tiedostot näkyvät tässä.",
   "Save as searchable PDF…": "Tallenna haettavana PDF-tiedostona…",
   "Save PDF": "Tallenna PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Tallenna PDF (Ctrl+S tai Ctrl+Shift+S)",

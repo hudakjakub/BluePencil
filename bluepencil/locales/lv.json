@@ -1,4 +1,9 @@
 {
+  "Home": "Sākums",
+  "Recently edited": "Nesen rediģētie faili",
+  "Back to document": "Atpakaļ uz dokumentu",
+  "Clear list": "Notīrīt sarakstu",
+  "Files you edit and save will appear here.": "Šeit būs redzami faili, ko rediģēsiet un saglabāsiet.",
   "Save as searchable PDF…": "Saglabāt kā PDF ar meklējamu tekstu…",
   "Save PDF": "Saglabāt PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Saglabāt PDF (Ctrl+S vai Ctrl+Shift+S)",

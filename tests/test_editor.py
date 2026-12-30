@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import pymupdf
-from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
+from PySide6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton
@@ -38,7 +38,9 @@ class EditorTests(unittest.TestCase):
             doc.save(self.source)
             page = doc[0]
             page.get_pixmap(matrix=pymupdf.Matrix(2, 2)).save(self.root / 'scan.png')
-        self.window = Editor()
+        self.settings = QSettings(str(self.root / 'settings.ini'), QSettings.Format.IniFormat)
+        with patch('bluepencil.main.QSettings', return_value=self.settings):
+            self.window = Editor()
         self.auto_ocr_patch = patch.object(self.window, '_auto_ocr')
         self.auto_ocr_patch.start()
         self.addCleanup(self.auto_ocr_patch.stop)
@@ -60,6 +62,78 @@ class EditorTests(unittest.TestCase):
         self.window.pending = False
         self.window.close()
         self.temp.cleanup()
+
+    def test_home_and_back_preserve_draft_history_and_document_context(self):
+        window = self.window
+        window.duplicate_page()
+        window.select_text(window.pdf.spans(window.page_index)[0])
+        window.text.setPlainText('Draft')
+        previous = window.page_index
+        pdf = window.pdf
+        with patch.object(window, '_leave_document', side_effect=AssertionError('unexpected save prompt')):
+            window.home_button.click()
+            self.assertTrue(window.empty.isVisible())
+            self.assertFalse(window.splitter.isVisible())
+            self.assertTrue(window.back_button.isVisible())
+            self.assertFalse(window.auto_apply_timer.isActive())
+            self.assertEqual(window.recent.list.count(), 0)
+            self.assertTrue(all(entry.isEnabled() for entry in window.tool_actions))
+            QTest.keyClick(window, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+            self.assertEqual(pdf.page_count, 3)
+            with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')) as choose:
+                window.run_tool('word')
+                choose.assert_called_once()
+            window.back_button.click()
+        self.assertIs(window.pdf, pdf)
+        self.assertTrue(window.splitter.isVisible())
+        self.assertFalse(window.empty.isVisible())
+        self.assertEqual(window.page_index, previous)
+        self.assertTrue(window.pending)
+        self.assertTrue(window.auto_apply_timer.isActive())
+        self.assertEqual(window.text.toPlainText(), 'Draft')
+        self.assertTrue(pdf.can_undo)
+        self.assertTrue(window.apply_change())
+
+    def test_recent_files_track_successful_destinations_and_protect_unsaved_edits(self):
+        window = self.window
+        target = self.root / 'changed.pdf'
+        window.duplicate_page()
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')):
+            self.assertFalse(window.save_copy())
+        self.assertFalse(self.settings.contains('recent/pdfFiles'))
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'PDF')):
+            self.assertTrue(window.save_copy())
+        window.delete_page()
+        window.home_button.click()
+        self.app.processEvents()
+        files = window.recent.list
+        self.assertEqual(files.count(), 1)
+        self.assertEqual(files.item(0).data(Qt.ItemDataRole.UserRole), str(target))
+        with patch.object(window, '_leave_document', return_value=False) as prompt:
+            files.setCurrentRow(0)
+            QTest.keyClick(files, Qt.Key.Key_Return)
+            prompt.assert_called_once()
+        self.assertTrue(window.empty.isVisible())
+        self.assertEqual(window.pdf.source, self.source)
+        with patch.object(window, '_leave_document', return_value=True):
+            QTest.mouseClick(files.viewport(), Qt.MouseButton.LeftButton, pos=files.visualItemRect(files.item(0)).center())
+        self.assertEqual(window.pdf.source, target)
+        self.assertEqual(window.pdf.page_count, 3)
+        self.assertTrue(window.splitter.isVisible())
+
+    def test_splitting_another_file_from_home_keeps_the_open_document(self):
+        window = self.window
+        window.delete_page()
+        window.home_button.click()
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(self.source), 'PDF')):
+            window.run_tool('split')
+        self.assertEqual(window.split_panel.grid.count(), 2)
+        window.split_panel.cancel.click()
+        self.assertTrue(window.empty.isVisible())
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        self.assertTrue(window.splitter.isVisible())
+        self.assertEqual(window.pdf.page_count, 1)
+        self.assertTrue(window.pdf.dirty)
 
     def test_editor_panel_slides_only_for_editable_text(self):
         window = self.window

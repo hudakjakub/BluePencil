@@ -1,4 +1,9 @@
 {
+  "Home": "Avaleht",
+  "Recently edited": "Viimati muudetud",
+  "Back to document": "Tagasi dokumendi juurde",
+  "Clear list": "Tühjenda loend",
+  "Files you edit and save will appear here.": "Siin kuvatakse failid, mida muudad ja salvestad.",
   "Save as searchable PDF…": "Salvesta otsitava PDF-failina…",
   "Save PDF": "Salvesta PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Salvesta PDF (Ctrl+S või Ctrl+Shift+S)",

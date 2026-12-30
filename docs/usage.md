@@ -6,6 +6,12 @@ English. The interface supports all 24 official EU languages as well as Arabic,
 Chinese (Simplified), Hindi, Indonesian, Japanese, Korean, Russian and Turkish.
 OCR uses the languages installed in Windows.
 
+## Home
+
+Click the house at the top left to leave a document open while you use Home. **Back to document** or **Escape** returns to the same draft. Tools started from Home ask you to pick a file. Tools started in the editor work on the current document.
+
+**Recently edited** lists the last ten local PDFs you saved, including new copies. Click a file to open it. Use **×** to remove one entry or **Clear list** to remove them all. Your files stay on disk.
+
 ## Edit a document
 
 1. Open a PDF, JPG or PNG using the open button or by dragging a file into the window. The app asks what to do with unsaved changes before opening another document.

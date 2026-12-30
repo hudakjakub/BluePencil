@@ -1,4 +1,9 @@
 {
+  "Home": "Domov",
+  "Recently edited": "Nedavno urejene datoteke",
+  "Back to document": "Nazaj na dokument",
+  "Clear list": "Počisti seznam",
+  "Files you edit and save will appear here.": "Tu bodo prikazane datoteke, ki jih uredite in shranite.",
   "Save as searchable PDF…": "Shrani kot PDF z možnostjo iskanja…",
   "Save PDF": "Shrani PDF",
   "Save PDF (Ctrl+S or Ctrl+Shift+S)": "Shrani PDF (Ctrl+S ali Ctrl+Shift+S)",
