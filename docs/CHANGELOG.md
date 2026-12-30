@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.40
+
+- Animate the transition between Home and the open document in both directions. The transition respects reduced motion and ends on the next interaction.
+
 ## 0.1.39
 
 - Show the open draft first in Recently edited, even while a text change is still pending. Click it to continue with the same page, selection and undo history.

@@ -26,6 +26,7 @@ from bluepencil import tool_dialogs
 from bluepencil.split_view import SplitPanel
 from bluepencil.recent import RecentFiles
 from bluepencil.fonts import available_families, resolve_font
+from bluepencil.transitions import prepare_transition
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
 from bluepencil.i18n import _, configure_language
@@ -1794,6 +1795,7 @@ class Editor(QMainWindow):
     def show_home(self):
         if self._busy() or self.on_home:
             return
+        reveal = prepare_transition(self.centralWidget(), self.view.viewport(), expanding=False)
         self.on_home = True
         self.auto_apply_timer.stop()
         self._close_find()
@@ -1805,6 +1807,7 @@ class Editor(QMainWindow):
         self._update_actions()
         self.back_button.setFocus()
         self.statusBar().showMessage(_('Dokumenty zostávajú v počítači.'))
+        reveal(self.drop_zone)
 
     def _show_document(self):
         self.on_home = False
@@ -1815,6 +1818,7 @@ class Editor(QMainWindow):
     def resume_document(self):
         if self._busy() or not self.on_home or self.pdf is None:
             return
+        reveal = prepare_transition(self.centralWidget(), self.drop_zone)
         self._show_document()
         self._update_actions()
         self.statusBar().clearMessage()
@@ -1825,6 +1829,7 @@ class Editor(QMainWindow):
         else:
             self.view.setFocus()
         self._queue_scroll_sync()
+        reveal(self.view.viewport())
 
     def _open_split(self, path=None):
         current = not self.on_home and self.pdf is not None and path is None
@@ -1968,6 +1973,7 @@ class Editor(QMainWindow):
             if self.ocr_worker:
                 self.ocr_worker.requestInterruption()
             self.pdf.close()
+        reveal = prepare_transition(self.centralWidget(), self.drop_zone)
         self.pdf = document
         self.thumbnails.blockSignals(True)
         self.add_pdf_item = None
@@ -1988,6 +1994,7 @@ class Editor(QMainWindow):
         self.render_page(fit=True, scroll=True)
         self._restart_find()
         self._update_pagination()
+        reveal(self.view.viewport())
         if document.recovered:
             self.statusBar().showMessage(_('Štruktúra PDF bola obnovená. Pred uložením skontrolujte strany.'))
 
