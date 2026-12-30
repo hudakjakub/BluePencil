@@ -60,6 +60,39 @@ class LightThemeTests(unittest.TestCase):
             file_dialog.close()
             message.close()
 
+    def test_edit_drop_zone_has_visible_dashes_and_gaps_on_every_edge(self):
+        self.window.resize(1320, 800)
+        self.window.show()
+        self.app.processEvents()
+        zone = self.window.drop_zone
+        for active in (False, True):
+            self.window._set_drop_active(active)
+            # Capture the window so fractional positioning matches the screen.
+            frame = self.window.grab()
+            scale = frame.devicePixelRatio()
+            origin = zone.mapTo(self.window, QPoint())
+            image = frame.toImage().copy(round(origin.x() * scale), round(origin.y() * scale),
+                                         round(zone.width() * scale), round(zone.height() * scale))
+            margin = round(15 * scale)
+            for edge in ('top', 'bottom', 'left', 'right'):
+                with self.subTest(edge=edge, active=active):
+                    horizontal = edge in ('top', 'bottom')
+                    length = image.width() if horizontal else image.height()
+                    depth = image.height() if horizontal else image.width()
+                    strip = range(round(4 * scale))
+                    if edge in ('bottom', 'right'):
+                        strip = range(depth - len(strip), depth)
+                    # Check a strip so subpixel alignment can shift the stroke.
+                    marks = []
+                    for i in range(margin, length - margin):
+                        red = min(image.pixelColor(i, j).red() if horizontal else image.pixelColor(j, i).red()
+                                  for j in strip)
+                        marks.append(red < (155 if active else 205))
+                    self.assertGreater(sum(marks), len(marks) * 0.35)
+                    self.assertLess(sum(marks), len(marks) * 0.75)
+                    self.assertGreater(sum(a != b for a, b in zip(marks, marks[1:])), 20)
+        self.window._set_drop_active(False)
+
     def test_actual_menu_background_and_selected_row_are_light(self):
         menu = self.window.pages_menu
         self.window.duplicate_page_action.setEnabled(True)

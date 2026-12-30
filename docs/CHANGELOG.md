@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.42
+
+- Keep the dashed border around Edit PDF visible on all four sides at fractional Windows display scales, including while dragging a file.
+
 ## 0.1.41
 
 - Drop a document on Edit PDF on the left, or expand a tool on the right to choose files and settings in place.

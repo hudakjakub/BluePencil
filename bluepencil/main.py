@@ -772,6 +772,21 @@ class AppendPdfCard(QWidget):
         self.button.move(margin, margin)
 
 
+class EditDropZone(QWidget):
+    def paintEvent(self, event):
+        active = self.property('dragActive')
+        pen = QPen(QColor('#365f9e' if active else '#93abc9'), 1.5)
+        pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+        pen.setDashPattern([4, 3])
+        # Keep the entire stroke inside the widget even at fractional display scales.
+        bounds = QRectF(self.rect()).adjusted(1.25, 1.25, -1.25, -1.25)
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(QColor('#edf4ff' if active else '#f5f8fd'))
+            painter.setPen(pen)
+            painter.drawRoundedRect(bounds, 8, 8)
+
+
 class ToolbarButton(QToolButton):
     def __init__(self):
         super().__init__()
@@ -966,8 +981,6 @@ class Editor(QMainWindow):
         if self.drop_effect.isEnabled() == active:
             return
         self.drop_zone.setProperty('dragActive', active)
-        self.drop_zone.style().unpolish(self.drop_zone)
-        self.drop_zone.style().polish(self.drop_zone)
         self.drop_effect.setEnabled(active)
         if active:
             self.drop_animation.start()
@@ -1293,7 +1306,7 @@ class Editor(QMainWindow):
         workspace = QHBoxLayout()
         workspace.setSpacing(24)
         empty_layout.addLayout(workspace, 36)
-        drop_zone = QFrame()
+        drop_zone = EditDropZone()
         self.drop_zone = drop_zone
         drop_zone.setObjectName('dropZone')
         self.drop_effect = QGraphicsDropShadowEffect(drop_zone)
@@ -3251,8 +3264,6 @@ QStatusBar { background: #f8fafd; border-top: 1px solid #dbe4f1; color: #52647b;
 #homeHeader { background: #f0f4fa; border-bottom: 1px solid #d5e0ef; }
 #homeBrand { font-size: 17px; font-weight: 600; }
 #headline { font-size: 24px; font-weight: 600; }
-#dropZone { border: 1px dashed #93abc9; border-radius: 8px; background: #f5f8fd; }
-#dropZone[dragActive="true"] { border-color: #365f9e; background: #edf4ff; }
 #subtitle { font-size: 14px; color: #52647b; }
 QMessageBox { background: #ffffff; }
 '''.replace('__CHECK_MARK__', (APP_ICON.parent / 'check.svg').as_posix()).replace(
