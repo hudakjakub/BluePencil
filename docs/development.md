@@ -74,8 +74,8 @@ Development builds may remain private. The public repository continues to host p
 git push origin main
 git log --oneline public/main..HEAD
 git diff --stat public/main HEAD
-git tag store-v0.1.29
-git push public store-v0.1.29
+git tag store-v0.1.30
+git push public store-v0.1.30
 ```
 
 Store installations receive updates through Microsoft Store. The standalone EXE retains its GitHub update behavior.

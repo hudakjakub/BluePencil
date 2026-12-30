@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.30
+
+- Keep the working Word template in the Store package and omit its redundant unpacked copy, which prevented MSIX creation.
+
 ## 0.1.29
 
 - Merge PDFs in a chosen order, split files by page or range, and compress PDFs with optional image downsampling.

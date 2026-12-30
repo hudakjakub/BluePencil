@@ -113,7 +113,10 @@ def pack_app(source, output, identity, packer):
     app = QApplication.instance() or QApplication([])
     with tempfile.TemporaryDirectory(prefix='store-package-', dir=ROOT / 'build') as folder:
         stage = Path(folder)
-        shutil.copytree(source, stage, dirs_exist_ok=True)
+        # python-docx reads default.docx. Its unpacked development copy
+        # contains a second [Content_Types].xml, a reserved name in MSIX.
+        shutil.copytree(source, stage, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('default-docx-template'))
         (stage / 'AppxManifest.xml').write_text(manifest(*identity, VERSION), encoding='utf-8')
         assets = stage / 'Assets'
         assets.mkdir()
