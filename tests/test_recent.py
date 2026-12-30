@@ -10,6 +10,7 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton
 
+from bluepencil.i18n import _
 from bluepencil.recent import RecentFiles
 
 
@@ -87,6 +88,60 @@ class RecentFilesTests(unittest.TestCase):
         self.assertFalse(self.settings.contains('recent/pdfFiles'))
         self.assertTrue(self.panel.hint.isVisible())
         self.assertTrue(all(Path(path).read_bytes() == b'PDF data' for path in (older, newer)))
+
+    def test_draft_takes_precedence_over_the_on_disk_pdf(self):
+        source = self.save('original.pdf')
+        copy = self.save('copy.pdf')
+        self.panel.set_draft(source)
+        self.panel.refresh()
+        self.assertEqual(self.paths(self.panel), [source, copy])
+        self.assertEqual(self.settings.value('recent/pdfFiles'), [copy, source])
+        opened = []
+        self.panel.resume_requested.connect(lambda: opened.append('draft'))
+        self.panel.selected.connect(opened.append)
+        files = self.panel.list
+        self.app.processEvents()
+        item = files.item(0)
+        self.assertIn(_('Neuložené zmeny'), item.data(Qt.ItemDataRole.AccessibleTextRole))
+        QTest.mouseClick(files.viewport(), Qt.MouseButton.LeftButton, pos=files.visualItemRect(item).center())
+        files.setCurrentRow(0)
+        QTest.keyClick(files, Qt.Key.Key_Return)
+        files.setCurrentRow(1)
+        QTest.keyClick(files, Qt.Key.Key_Return)
+        self.assertEqual(opened, ['draft', 'draft', copy])
+        self.panel.set_draft(None)
+        self.assertEqual(self.paths(self.panel), [copy, source])
+
+    def test_unsaved_draft_stays_in_memory_and_survives_tool_outputs(self):
+        source = self.root / 'removed.pdf'
+        with patch.object(Path, 'stat', side_effect=AssertionError('Draft needs no disk access')):
+            self.panel.set_draft(source)
+        self.assertEqual(self.paths(self.panel), [str(source)])
+        self.assertTrue(self.panel.clear_button.isVisible())
+        self.assertFalse(self.settings.contains('recent/pdfFiles'))
+        output = self.save('merged.pdf')
+        self.assertEqual(self.paths(self.panel), [str(source), output])
+        saved = self.root / 'copy.pdf'
+        saved.touch()
+        self.panel.remember(saved, saved_document=True)
+        self.assertEqual(self.paths(self.panel), [str(saved), output])
+        self.assertEqual(self.settings.value('recent/pdfFiles'), [str(saved), output])
+
+    def test_removing_recent_entries_does_not_remove_other_drafts_or_documents(self):
+        source = self.save('draft.pdf')
+        copy = self.save('saved.pdf')
+        self.panel.set_draft(source)
+        files = self.panel.list
+        files.itemWidget(files.item(0)).findChild(QToolButton).click()
+        self.assertEqual(self.paths(self.panel), [copy])
+        self.assertEqual(self.settings.value('recent/pdfFiles'), [copy])
+        self.panel.set_draft(source)
+        files.itemWidget(files.item(1)).findChild(QToolButton).click()
+        self.assertEqual(self.paths(self.panel), [source])
+        self.panel.clear_button.click()
+        self.assertFalse(self.settings.contains('recent/pdfFiles'))
+        self.assertTrue(self.panel.hint.isVisible())
+        self.assertTrue(all(Path(path).read_bytes() == b'PDF data' for path in (source, copy)))
 
     def test_long_names_fit_in_both_directions(self):
         self.save('long document name ' * 6 + '.pdf')

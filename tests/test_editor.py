@@ -109,7 +109,8 @@ class EditorTests(unittest.TestCase):
             self.assertFalse(window.splitter.isVisible())
             self.assertTrue(window.back_button.isVisible())
             self.assertFalse(window.auto_apply_timer.isActive())
-            self.assertEqual(window.recent.list.count(), 0)
+            self.assertEqual(window.recent.list.count(), 1)
+            self.assertFalse(self.settings.contains('recent/pdfFiles'))
             self.assertTrue(all(entry.isEnabled() for entry in window.tool_actions))
             QTest.keyClick(window, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
             self.assertEqual(pdf.page_count, 3)
@@ -127,6 +128,28 @@ class EditorTests(unittest.TestCase):
         self.assertTrue(pdf.can_undo)
         self.assertTrue(window.apply_change())
 
+    def test_recent_draft_resumes_typing_without_reopening_the_source(self):
+        w = self.window
+        pdf = w.pdf
+        w.select_text(pdf.spans(0)[0])
+        w.text.setPlainText('Draft')
+        w.show_home()
+        self.app.processEvents()
+        files = w.recent.list
+        self.assertEqual(files.count(), 1)
+        self.assertIn(_('Neuložené zmeny'), files.item(0).data(Qt.ItemDataRole.AccessibleTextRole))
+        with patch.object(w, 'open_file', side_effect=AssertionError('reopened draft')):
+            files.setCurrentRow(0)
+            QTest.keyClick(files, Qt.Key.Key_Return)
+        self.assertFalse(w.on_home)
+        self.assertIs(w.pdf, pdf)
+        self.assertTrue(w.pending)
+        self.assertEqual(w.text.toPlainText(), 'Draft')
+        self.assertTrue(w.apply_change())
+        w.home_button.click()
+        self.assertEqual(files.count(), 1)
+        self.assertFalse(self.settings.contains('recent/pdfFiles'))
+
     def test_recent_files_track_successful_destinations_and_protect_unsaved_edits(self):
         window = self.window
         target = self.root / 'changed.pdf'
@@ -140,16 +163,18 @@ class EditorTests(unittest.TestCase):
         window.home_button.click()
         self.app.processEvents()
         files = window.recent.list
-        self.assertEqual(files.count(), 1)
-        self.assertEqual(files.item(0).data(Qt.ItemDataRole.UserRole), str(target))
+        self.assertEqual(files.count(), 2)
+        self.assertEqual(files.item(0).data(Qt.ItemDataRole.UserRole), str(self.source))
+        self.assertEqual(files.item(1).data(Qt.ItemDataRole.UserRole), str(target))
         with patch.object(window, '_leave_document', return_value=False) as prompt:
-            files.setCurrentRow(0)
+            files.setCurrentRow(1)
             QTest.keyClick(files, Qt.Key.Key_Return)
             prompt.assert_called_once()
         self.assertTrue(window.empty.isVisible())
         self.assertEqual(window.pdf.source, self.source)
         with patch.object(window, '_leave_document', return_value=True):
-            QTest.mouseClick(files.viewport(), Qt.MouseButton.LeftButton, pos=files.visualItemRect(files.item(0)).center())
+            files.scrollToItem(files.item(1))
+            QTest.mouseClick(files.viewport(), Qt.MouseButton.LeftButton, pos=files.visualItemRect(files.item(1)).center())
         self.assertEqual(window.pdf.source, target)
         self.assertEqual(window.pdf.page_count, 3)
         self.assertTrue(window.splitter.isVisible())

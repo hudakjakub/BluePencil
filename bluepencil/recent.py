@@ -1,4 +1,4 @@
-"""Local history of PDFs saved from the editor."""
+"""The in-memory draft and local history of PDFs saved from the editor."""
 import ctypes
 import os
 from pathlib import Path
@@ -69,10 +69,12 @@ class _FileList(QListWidget):
 
 class RecentFiles(QWidget):
     selected = Signal(str)
+    resume_requested = Signal()
 
     def __init__(self, settings):
         super().__init__()
         self.settings = settings
+        self._draft = None
         self._icon = _pdf_icon()
         self.setMaximumSize(900, 310)
         self.setMinimumHeight(100)
@@ -112,7 +114,7 @@ class RecentFiles(QWidget):
         self.list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
         self.list.setMouseTracking(True)
         self.list.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
-        self.list.itemClicked.connect(lambda item: self.selected.emit(item.data(Qt.ItemDataRole.UserRole)))
+        self.list.itemClicked.connect(self._activate)
         body.addWidget(self.list, 1)
         self.refresh()
 
@@ -124,32 +126,52 @@ class RecentFiles(QWidget):
             return []
         return [s for s in stored[:_LIMIT] if isinstance(s, str) and s]
 
-    def remember(self, path):
+    def set_draft(self, path):
+        # A draft lives in the editor. Its original path can even be missing.
+        self._draft = Path(path).absolute() if path else None
+        self.refresh()
+
+    def _activate(self, item):
+        value = item.data(Qt.ItemDataRole.UserRole)
+        if Path(value) == self._draft:
+            self.resume_requested.emit()
+        else:
+            self.selected.emit(value)
+
+    def remember(self, path, *, saved_document=False):
+        if saved_document:
+            self._draft = None
         path = Path(path).absolute()
-        if not _local_pdf(path):
+        if _local_pdf(path):
+            entries = [str(path)] + [s for s in self._history() if Path(s) != path]
+            self.settings.setValue(_KEY, entries[:_LIMIT])
+        elif not saved_document:
             return
-        entries = [str(path)] + [s for s in self._history() if Path(s) != path]
-        self.settings.setValue(_KEY, entries[:_LIMIT])
         self.refresh()
 
     def _forget(self, path):
+        if path == self._draft:
+            self._draft = None
         entries = [s for s in self._history() if Path(s) != path]
         if entries:
             self.settings.setValue(_KEY, entries)
-            self.refresh()
         else:
-            self.clear()
+            self.settings.remove(_KEY)
+        self.refresh()
 
     def clear(self):
+        self._draft = None
         self.settings.remove(_KEY)
         self.refresh()
 
     def refresh(self):
         self.list.clear()
         entries = self._history()
+        if self._draft:
+            self._add_row(self._draft, _('Neuložené zmeny'))
         for value in entries:
             path = Path(value)
-            if not _local_pdf(path):
+            if path == self._draft or not _local_pdf(path):
                 continue
             try:
                 details = path.stat()
@@ -157,15 +179,16 @@ class RecentFiles(QWidget):
                 # A disconnected drive may become available again later.
                 continue
             if S_ISREG(details.st_mode):
-                self._add_row(path, int(details.st_mtime))
-        self.clear_button.setVisible(bool(entries))
+                timestamp = QDateTime.fromSecsSinceEpoch(int(details.st_mtime))
+                self._add_row(path, QLocale.system().toString(timestamp, QLocale.FormatType.ShortFormat))
+        self.clear_button.setVisible(bool(entries or self._draft))
         self.hint.setVisible(not self.list.count())
         self.list.setVisible(bool(self.list.count()))
 
-    def _add_row(self, path, modified):
+    def _add_row(self, path, status):
         item = QListWidgetItem(self.list)
         item.setData(Qt.ItemDataRole.UserRole, str(path))
-        item.setData(Qt.ItemDataRole.AccessibleTextRole, str(path))
+        item.setData(Qt.ItemDataRole.AccessibleTextRole, f'{path} · {status}')
         item.setToolTip(str(path))
         item.setSizeHint(QSize(0, 54))
         row = QWidget()
@@ -180,10 +203,9 @@ class RecentFiles(QWidget):
         info.addWidget(_ElidedLabel(path.name, 'recentName'))
         info.addWidget(_ElidedLabel(str(path.parent), 'recentDetail'))
         layout.addLayout(info, 1)
-        timestamp = QDateTime.fromSecsSinceEpoch(modified)
-        date = QLabel(QLocale.system().toString(timestamp, QLocale.FormatType.ShortFormat))
-        date.setObjectName('recentDetail')
-        layout.addWidget(date)
+        detail = QLabel(status)
+        detail.setObjectName('recentDetail')
+        layout.addWidget(detail)
         remove = QToolButton()
         remove.setObjectName('forgetFile')
         remove.setText('×')

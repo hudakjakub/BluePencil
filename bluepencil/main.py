@@ -1309,6 +1309,7 @@ class Editor(QMainWindow):
         tool_dialogs.build_tool_grid(self.tool_actions, empty_layout)
         empty_layout.addSpacing(24)
         self.recent = RecentFiles(self.settings)
+        self.recent.resume_requested.connect(self.resume_document)
         self.recent.selected.connect(lambda path: self.open_file(path=path))
         empty_layout.addWidget(self.recent, 18)
         empty_layout.addStretch(2)
@@ -1798,7 +1799,7 @@ class Editor(QMainWindow):
         self._close_find()
         self.toolbar.hide()
         self.splitter.hide()
-        self.recent.refresh()
+        self.recent.set_draft(self.pdf.source if self.pdf and (self.pdf.dirty or self.pending) else None)
         self.empty.show()
         self.back_button.show()
         self._update_actions()
@@ -2770,7 +2771,7 @@ class Editor(QMainWindow):
             self._error(exc)
             return False
         self._update_actions()
-        self.recent.remember(filename)
+        self.recent.remember(filename, saved_document=True)
         self.statusBar().showMessage(_('Uložené: {filename}').format(filename=filename))
         return True
 

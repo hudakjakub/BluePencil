@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.39
+
+- Show the open draft first in Recently edited, even while a text change is still pending. Click it to continue with the same page, selection and undo history.
+
 ## 0.1.38
 
 - Choose Word, PowerPoint or an image format in PDF Converter. Convert the open document with its latest edits or select files from Home.
