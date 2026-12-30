@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Připojit PDF na konec — klikněte nebo sem přetáhněte PDF",
   "Append PDF to document": "Připojit PDF k dokumentu",
   "{name} application menu": "Nabídka aplikace {name}",
+  "Language": "Jazyk",
+  "Use system language": "Použít jazyk systému",
   "About…": "O aplikaci…",
   "Check for updates…": "Zkontrolovat aktualizace…",
   "Automatic update checks": "Automatická kontrola aktualizací",

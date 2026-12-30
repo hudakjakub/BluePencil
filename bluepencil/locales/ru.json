@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Добавить PDF в конец — щёлкните или перетащите PDF сюда",
   "Append PDF to document": "Добавить PDF к документу",
   "{name} application menu": "Меню приложения {name}",
+  "Language": "Язык",
+  "Use system language": "Использовать язык системы",
   "About…": "О программе…",
   "Check for updates…": "Проверить обновления…",
   "Automatic update checks": "Автоматически проверять обновления",

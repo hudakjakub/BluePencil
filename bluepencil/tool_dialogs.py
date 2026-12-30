@@ -157,6 +157,7 @@ class ConversionChoices(QWidget):
     def __init__(self, actions, choose):
         super().__init__()
         self.buttons = {}
+        self.headings = {}
         self.setStyleSheet('''
             QLabel { color: #52647b; font-size: 12px; font-weight: 600; }
             QToolButton { background: white; border: 1px solid #d5e0ef; border-radius: 6px;
@@ -168,9 +169,10 @@ class ConversionChoices(QWidget):
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setSpacing(6)
-        for row, title, keys in ((0, _('Z PDF'), ('word', 'slides', 'jpg', 'png')),
-                                 (3, _('Do PDF'), ('images', 'presentation'))):
-            grid.addWidget(QLabel(title), row, 0, 1, 2)
+        for row, title, keys in ((0, 'Z PDF', ('word', 'slides', 'jpg', 'png')),
+                                 (3, 'Do PDF', ('images', 'presentation'))):
+            self.headings[title] = QLabel()
+            grid.addWidget(self.headings[title], row, 0, 1, 2)
             for index, key in enumerate(keys):
                 button = ToolTile()
                 button.setObjectName('conversionChoice')
@@ -179,8 +181,6 @@ class ConversionChoices(QWidget):
                 button.setIcon(actions[key].icon())
                 button.setIconSize(QSize(22, 22))
                 button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-                button.setAccessibleName(actions[key].text())
-                button.setToolTip(actions[key].text())
                 button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
                 button.setMinimumHeight(49)
                 button.setEnabled(actions[key].isEnabled())
@@ -188,6 +188,14 @@ class ConversionChoices(QWidget):
                 grid.addWidget(button, row + 1 + index // 2, index % 2)
                 grid.setColumnStretch(index % 2, 1)
                 self.buttons[key] = button
+        self.retranslate()
+
+    def retranslate(self):
+        for key, label in self.headings.items():
+            label.setText(_(key))
+        for key, button in self.buttons.items():
+            button.setAccessibleName(_(TOOLS[key]))
+            button.setToolTip(_(TOOLS[key]))
 
 
 def home_button(row, go_home, dialog=None):
@@ -273,6 +281,15 @@ def _image_thumbnail(path):
     return QIcon(QPixmap.fromImage(reader.read()))
 
 
+def _bind_translation(dialog, update):
+    """Home forms stay open during language changes. Modal options are created on demand."""
+    signal = getattr(dialog, 'language_changed', None)
+    if signal is not None:
+        signal.connect(update)
+    else:
+        update()
+
+
 def file_list(dialog, action, pattern, *, compact=False):
     images = action == 'images'
     if images and not compact:
@@ -299,7 +316,7 @@ def file_list(dialog, action, pattern, *, compact=False):
         files.setCurrentRow(files.count() - 1)
 
     def add_more():
-        names, _filter = QFileDialog.getOpenFileNames(dialog, _('Pridať súbory'), '', pattern)
+        names, _filter = QFileDialog.getOpenFileNames(dialog, _('Pridať súbory'), '', _(pattern))
         if names:
             add_items(map(Path, names))
 
@@ -314,30 +331,34 @@ def file_list(dialog, action, pattern, *, compact=False):
     row.setContentsMargins(0, 0, 0, 0)
     if compact:
         row.setSpacing(5)
+    tips = {}
     for name, tip, callback in (
-        (_('Pridať súbory'), '', add_more),
-        ('↑', _('Presunúť stranu vyššie'), lambda: move(-1)),
-        ('↓', _('Presunúť stranu nižšie'), lambda: move(1)),
-        ('×', _('Odstrániť zo zoznamu'), lambda: files.takeItem(files.currentRow())),
+        ('+' if compact else _('Pridať súbory'), 'Pridať súbory', add_more),
+        ('↑', 'Presunúť stranu vyššie', lambda: move(-1)),
+        ('↓', 'Presunúť stranu nižšie', lambda: move(1)),
+        ('×', 'Odstrániť zo zoznamu', lambda: files.takeItem(files.currentRow())),
     ):
         button = QPushButton(name)
+        tips[button] = tip
         if compact:
-            if not tip:
-                tip = name
-                button.setText('+')
             button.setMinimumHeight(27)
             button.setStyleSheet('padding: 2px; font-size: 16px;')
         button.setAutoDefault(False)
         button.clicked.connect(callback)
-        if tip:
-            button.setToolTip(tip)
-            button.setAccessibleName(tip)
         row.addWidget(button)
     if not compact:
         row.addStretch()
     dialog.add(controls)
     minimum = 1 if images else 2
-    dialog.submit.setToolTip(_('Na konverziu vyberte obrázok JPG alebo PNG.') if images else _('Vyberte aspoň dva súbory PDF.'))
+
+    def translate():
+        for button, key in tips.items():
+            button.setToolTip(_(key))
+            button.setAccessibleName(_(key))
+        dialog.submit.setToolTip(_('Na konverziu vyberte obrázok JPG alebo PNG.') if images
+                                 else _('Vyberte aspoň dva súbory PDF.'))
+
+    _bind_translation(dialog, translate)
     dialog.submit.setEnabled(False)
     for signal in (files.model().rowsInserted, files.model().rowsRemoved):
         signal.connect(lambda *args: dialog.submit.setEnabled(files.count() >= minimum))
@@ -364,13 +385,22 @@ def file_size(size):
     return QLocale.system().toString(hundredths / 100, 'f', places) + ' ' + unit
 
 
-def compression_summary(job):
+def compression_sizes(job):
     try:
         after = job.target.stat().st_size
     except OSError:
+        return None
+    return file_size(job.original_size), file_size(after)
+
+
+def compression_summary(job):
+    return format_compression_sizes(compression_sizes(job))
+
+
+def format_compression_sizes(sizes):
+    if not sizes:
         return _('Hotovo')
-    return _('Pôvodne {before} · Teraz {after}').format(
-        before=file_size(job.original_size), after=file_size(after))
+    return _('Pôvodne {before} · Teraz {after}').format(before=sizes[0], after=sizes[1])
 
 
 class CompressionSettings(QWidget):
@@ -385,16 +415,13 @@ class CompressionSettings(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
-        label = QLabel(_('Cieľová veľkosť'))
-        layout.addWidget(label)
+        self.label = QLabel()
+        layout.addWidget(self.label)
         self.target = QComboBox()
-        self.target.setAccessibleName(label.text())
-        label.setBuddy(self.target)
-        self._populate_limits(self.LIMITS, 5_000_000)
+        self.label.setBuddy(self.target)
         layout.addWidget(self.target)
         row = QHBoxLayout()
         self.custom = QDoubleSpinBox()
-        self.custom.setAccessibleName(_('Vlastný limit'))
         self.custom.setMinimumHeight(30)
         self.custom.setDecimals(3)
         self.custom.setRange(0.001, 10_000)
@@ -402,7 +429,6 @@ class CompressionSettings(QWidget):
         self.custom.setValue(5)
         row.addWidget(self.custom, 1)
         self.units = QComboBox()
-        self.units.setAccessibleName(_('Cieľová veľkosť'))
         self.units.addItem('MB', 1_000_000)
         self.units.addItem('KB', 1_000)
         row.addWidget(self.units)
@@ -414,6 +440,19 @@ class CompressionSettings(QWidget):
         self.target.activated.connect(self._selected)
         self.custom.valueChanged.connect(self._refresh)
         self.units.currentIndexChanged.connect(self._switch_units)
+        _bind_translation(dialog, self.retranslate)
+
+    def _limits(self):
+        # "Under" is strict, so a file exactly at the limit still needs compression.
+        return [limit for limit in self.LIMITS if self.source_size is None or limit <= self.source_size]
+
+    def retranslate(self):
+        self.label.setText(_('Cieľová veľkosť'))
+        self.target.setAccessibleName(self.label.text())
+        self.units.setAccessibleName(self.label.text())
+        self.custom.setAccessibleName(_('Vlastný limit'))
+        selected = self.target.currentData() if self.target.count() else 5_000_000
+        self._populate_limits(self._limits(), selected)
         self._refresh()
 
     def _selected(self):
@@ -445,8 +484,7 @@ class CompressionSettings(QWidget):
 
     def set_source(self, size):
         self.source_size = size
-        # "Under" is strict, so a file exactly at the limit still needs compression.
-        limits = [limit for limit in self.LIMITS if limit <= size]
+        limits = self._limits()
         selected = self.target.currentData()
         if isinstance(selected, int) and selected not in limits:
             self.automatic = True
@@ -482,13 +520,18 @@ def tool_settings(dialog, action):
         row = dialog.add(QWidget())
         layout = QHBoxLayout(row)
         layout.setContentsMargins(0, 0, 0, 0)
-        label = QLabel(_('Rozlíšenie'))
+        label = QLabel()
         layout.addWidget(label)
         dpi = QComboBox()
         layout.addWidget(dpi, 1)
         dpi.setObjectName('imageDpi')
-        dpi.setAccessibleName(label.text())
         label.setBuddy(dpi)
+
+        def translate():
+            label.setText(_('Rozlíšenie'))
+            dpi.setAccessibleName(label.text())
+
+        _bind_translation(dialog, translate)
         for value in (96, 150, 300):
             dpi.addItem(f'{value} dpi', value)
         dpi.setCurrentIndex(dpi.findData(150))
@@ -499,16 +542,16 @@ def tool_settings(dialog, action):
     if action in ('unlock', 'lock'):
         lock = action == 'lock'
 
-        def password_field(placeholder):
+        def password_field():
             field = dialog.add(QLineEdit())
             field.setEchoMode(QLineEdit.EchoMode.Password)
-            field.setPlaceholderText(placeholder)
-            field.setAccessibleName(placeholder)
             return field
-        password = password_field(_('Nové heslo') if lock else _('Zadajte heslo k PDF'))
-        confirm = password_field(_('Zopakujte heslo')) if lock else None
+
+        password = password_field()
+        confirm = password_field() if lock else None
         warning = dialog.add(QLabel(wordWrap=True))
         warning.setStyleSheet('color: #b42318; font-size: 12px;')
+
         def check():
             text = password.text()
             error = ''
@@ -523,7 +566,16 @@ def tool_settings(dialog, action):
         password.textChanged.connect(check)
         if lock:
             confirm.textChanged.connect(check)
-        check()
+
+        def translate():
+            password.setPlaceholderText(_('Nové heslo') if lock else _('Zadajte heslo k PDF'))
+            password.setAccessibleName(password.placeholderText())
+            if lock:
+                confirm.setPlaceholderText(_('Zopakujte heslo'))
+                confirm.setAccessibleName(confirm.placeholderText())
+            check()
+
+        _bind_translation(dialog, translate)
         return lambda: dict(password=password.text())
     return dict
 

@@ -1,12 +1,15 @@
-"""Application strings and Qt translations for the system UI language."""
+"""Application strings and Qt translations for the selected or system language."""
 from functools import lru_cache
 import json
 from pathlib import Path
+from unicodedata import normalize
 
 from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
 
 
 EN = {
+    'Jazyk': 'Language',
+    'Použiť jazyk systému': 'Use system language',
     'Domov': 'Home',
     'Naposledy upravené': 'Recently edited',
     'Späť k dokumentu': 'Back to document',
@@ -260,6 +263,8 @@ EN = {
 
 LOCALES = Path(__file__).with_name('locales')
 LANGUAGES = {'en', 'sk'} | {path.stem for path in LOCALES.glob('*.json')}
+LANGUAGE_SETTING = 'ui/language'
+_preference = ''
 QT_CATALOGS = {'pt': 'pt_BR', 'zh': 'zh_CN'}
 
 # Qt does not ship a base catalog for these languages. Translate the native
@@ -325,13 +330,36 @@ QT_WIDGET_STRINGS = {
 }
 
 
-def language():
+def system_language():
     for locale in QLocale.system().uiLanguages():
         parts = locale.replace('_', '-').lower().split('-')
         code = parts[0]
         if code in LANGUAGES:
             return code
     return 'en'
+
+
+def language():
+    return _preference or system_language()
+
+
+def saved_language(settings):
+    code = settings.value(LANGUAGE_SETTING, '')
+    return code if isinstance(code, str) and code in LANGUAGES else ''
+
+
+def language_names(metrics):
+    # Use short endonyms, without regional qualifiers for single-variant translations.
+    names = {'en': 'English', 'es': 'Español', 'id': 'Bahasa Indonesia'}
+    for code in LANGUAGES:
+        if code not in names:
+            name = QLocale(code).nativeLanguageName() or code
+            names[code] = name[:1].upper() + name[1:]
+    # Some Windows installations lack fonts for a script. Keep the entry readable.
+    for code, name in names.items():
+        if not all(metrics.inFontUcs4(ord(char)) for char in name):
+            names[code] = QLocale.languageToString(QLocale(code).language())
+    return dict(sorted(names.items(), key=lambda pair: normalize('NFD', pair[1].casefold())))
 
 
 @lru_cache(maxsize=None)
@@ -370,10 +398,13 @@ class QtTranslator(QTranslator):
         return None
 
 
-def configure_language(application):
+def configure_language(application, preference=''):
+    global _preference
+    _preference = preference if preference in LANGUAGES else ''
     previous = getattr(application, '_qt_translator', None)
     if previous is not None:
         application.removeTranslator(previous)
+        previous.deleteLater()
         application._qt_translator = None
     code = language()
     if code != 'en':
@@ -385,4 +416,6 @@ def configure_language(application):
                 or not translator.isEmpty()):
             application.installTranslator(translator)
             application._qt_translator = translator
+        else:
+            translator.deleteLater()
     application.setLayoutDirection(Qt.LayoutDirection.RightToLeft if code == 'ar' else Qt.LayoutDirection.LeftToRight)

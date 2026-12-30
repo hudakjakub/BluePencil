@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "PDF を末尾に追加 — クリックするか PDF をここにドロップ",
   "Append PDF to document": "文書に PDF を追加",
   "{name} application menu": "{name} アプリメニュー",
+  "Language": "言語",
+  "Use system language": "システムの言語を使用",
   "About…": "バージョン情報…",
   "Check for updates…": "更新を確認…",
   "Automatic update checks": "更新を自動確認",

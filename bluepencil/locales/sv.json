@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Lägg till PDF sist – klicka eller släpp en PDF här",
   "Append PDF to document": "Lägg till PDF sist i dokumentet",
   "{name} application menu": "Programmeny för {name}",
+  "Language": "Språk",
+  "Use system language": "Använd systemspråket",
   "About…": "Om…",
   "Check for updates…": "Sök efter uppdateringar…",
   "Automatic update checks": "Sök automatiskt efter uppdateringar",

@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Cuir PDF leis ag an deireadh — cliceáil nó lig do PDF titim anseo",
   "Append PDF to document": "Cuir PDF le deireadh na cáipéise",
   "{name} application menu": "Roghchlár na haipe {name}",
+  "Language": "Teanga",
+  "Use system language": "Úsáid teanga an chórais",
   "About…": "Maidir leis an aip…",
   "Check for updates…": "Seiceáil le haghaidh nuashonruithe…",
   "Automatic update checks": "Seiceáil uathoibríoch le haghaidh nuashonruithe",

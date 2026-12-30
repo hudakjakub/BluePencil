@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Pievienot PDF beigās — noklikšķiniet vai ievelciet šeit PDF failu",
   "Append PDF to document": "Pievienot PDF dokumenta beigās",
   "{name} application menu": "Lietotnes {name} izvēlne",
+  "Language": "Valoda",
+  "Use system language": "Izmantot sistēmas valodu",
   "About…": "Par lietotni…",
   "Check for updates…": "Pārbaudīt, vai ir atjauninājumi…",
   "Automatic update checks": "Automātiska atjauninājumu pārbaude",

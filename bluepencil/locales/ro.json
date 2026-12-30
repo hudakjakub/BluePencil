@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Adaugă un PDF la final — faceți clic sau glisați aici un PDF",
   "Append PDF to document": "Adaugă PDF la finalul documentului",
   "{name} application menu": "Meniul aplicației {name}",
+  "Language": "Limbă",
+  "Use system language": "Folosește limba sistemului",
   "About…": "Despre…",
   "Check for updates…": "Caută actualizări…",
   "Automatic update checks": "Verificare automată a actualizărilor",

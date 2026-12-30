@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Añadir PDF al final: haz clic o arrastra un PDF aquí",
   "Append PDF to document": "Añadir PDF al documento",
   "{name} application menu": "Menú de {name}",
+  "Language": "Idioma",
+  "Use system language": "Usar el idioma del sistema",
   "About…": "Acerca de…",
   "Check for updates…": "Buscar actualizaciones…",
   "Automatic update checks": "Buscar actualizaciones automáticamente",

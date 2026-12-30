@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pymupdf
 from PySide6.QtCore import QEasingCurve, QEvent, QItemSelectionModel, QPoint, QPointF, QRect, QVariantAnimation, QPropertyAnimation, QRectF, QSettings, QSize, Qt, QThread, QTimer, QUrl, Signal
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QDrag, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPalette, QPen, QPixmap, QTransform
+from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QDrag, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPalette, QPen, QPixmap, QTransform
 from PySide6.QtPrintSupport import QAbstractPrintDialog, QPrintDialog, QPrintPreviewWidget, QPrinter
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame,
@@ -30,7 +30,7 @@ from bluepencil.transitions import prepare_slide
 from bluepencil.home_tools import DropZone, HomeTools
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
-from bluepencil.i18n import _, configure_language
+from bluepencil.i18n import _, configure_language, LANGUAGE_SETTING, language_names, saved_language
 from bluepencil import updates
 from bluepencil.native_print import helper_ready, print_native
 from bluepencil.window_chrome import configure_title_bar, set_app_id, create_app_mutex, release_app_mutex, is_packaged_process
@@ -762,9 +762,12 @@ class AppendPdfCard(QWidget):
         self.button = QPushButton('+', self)
         self.button.setObjectName('appendPdf')
         self.button.setFixedSize(114, 160)
+        self.button.clicked.connect(callback)
+        self.retranslate()
+
+    def retranslate(self):
         self.button.setToolTip(_('Pridať PDF na koniec — kliknite alebo sem pretiahnite PDF'))
         self.button.setAccessibleName(_('Pridať PDF na koniec dokumentu'))
-        self.button.clicked.connect(callback)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -853,6 +856,8 @@ class Editor(QMainWindow):
         self._close_approved = False
         self.store_managed = is_packaged_process()
         self.settings = QSettings('BluePencil', 'BluePencil')
+        self._language_preference = saved_language(self.settings)
+        configure_language(QApplication.instance(), self._language_preference)
         self.update_timer = QTimer(self)
         self.update_timer.setInterval(6 * 60 * 60 * 1000)
         self.update_timer.timeout.connect(lambda: self.check_updates(automatic=True))
@@ -974,6 +979,103 @@ class Editor(QMainWindow):
             self.drop_animation.stop()
         self.drop_zone.update()
 
+    def _menu_action(self, menu, key, callback=None):
+        action = menu.addAction(_(key))
+        action.setProperty('translationKey', key)
+        if callback is not None:
+            action.triggered.connect(callback)
+        return action
+
+    def _build_language_menu(self):
+        self.language_menu = self.home_menu.addMenu(_('Jazyk'))
+        self.language_menu.setStyleSheet('QMenu::item { padding: 5px 20px; }')
+        self.language_group = QActionGroup(self.language_menu)
+        self.language_group.setExclusive(True)
+        self.language_actions = {}
+        names = language_names(self.language_menu.fontMetrics())
+        for code, label in [('', _('Použiť jazyk systému')), *names.items()]:
+            action = self.language_menu.addAction(label)
+            action.setCheckable(True)
+            action.setData(code)
+            self.language_group.addAction(action)
+            action.setChecked(code == self._language_preference)
+            self.language_actions[code] = action
+            if not code:
+                self.language_menu.addSeparator()
+        self.language_group.triggered.connect(self._change_language)
+
+    def _change_language(self, action):
+        code = action.data()
+        if code == self._language_preference:
+            return
+        self._language_preference = code
+        if code:
+            self.settings.setValue(LANGUAGE_SETTING, code)
+        else:
+            self.settings.remove(LANGUAGE_SETTING)
+        self.settings.sync()
+        rtl = self.isRightToLeft()
+        configure_language(QApplication.instance(), code)
+        if rtl != self.isRightToLeft():
+            self._arrange_toolbar()
+        self._retranslate()
+
+    def _retranslate(self):
+        # Refresh only application strings. Keep the document, inputs and undo stack alive.
+        self.language_menu.setTitle(_('Jazyk'))
+        self.language_actions[''].setText(_('Použiť jazyk systému'))
+        for action in self.findChildren(QAction):
+            if key := action.property('translationKey'):
+                action.setText(_(key))
+        if self.update_worker is not None:
+            self.check_updates_action.setText(_('Kontrolujú sa aktualizácie…'))
+        elif self.ready_update:
+            self.check_updates_action.setText(_('Použiť aktualizáciu…'))
+        for button in self.findChildren(QToolButton):
+            if button.property('translationKey'):
+                self._translate_button(button)
+        for key, action in zip(tool_dialogs.TOOLS, self.tool_actions, strict=True):
+            action.setText(_(tool_dialogs.TOOLS[key]))
+            action.setToolTip(_(tool_dialogs.HINTS[key]) if key in tool_dialogs.HINTS else '')
+        self.home_button.setToolTip(_('Domov'))
+        self.home_button.setAccessibleName(_('Domov'))
+        self.back_button.setText(_('Späť k dokumentu'))
+        self.drop_zone.findChild(QLabel, 'headline').setText(_('Upraviť PDF'))
+        self.drop_zone.findChild(QLabel, 'subtitle').setText(_('Sem presuňte súbor PDF, JPG alebo PNG.'))
+        self.edit_file_button.setText(_('Vybrať súbor'))
+        self.home_tools.retranslate()
+        self.recent.retranslate()
+        self.zoom_label.setToolTip(_('Zväčšenie dokumentu'))
+        self.find_input.setPlaceholderText(_('Hľadať v dokumente'))
+        self.find_input.setAccessibleName(_('Hľadať v dokumente'))
+        self._update_find_status()
+        self.thumbnails.setAccessibleName(_('Náhľady strán'))
+        if self.add_pdf_card:
+            self.add_pdf_card.retranslate()
+        self.view.setAccessibleName(_('Strana PDF. Kliknutím alebo ťahaním vyberte text na úpravu.'))
+        self.editor_panel.findChild(QLabel, 'paneltitle').setText(_('Upraviť text'))
+        self.selection_preview.setAccessibleName(_('Zväčšený náhľad vybraného textu'))
+        self.white_background.setText(_('Biely podklad'))
+        self.white_background.setToolTip(_('Biely podklad pod nahradeným textom'))
+        self.font_family.setAccessibleName(_('Písmo'))
+        self.font_size.setAccessibleName(_('Veľkosť písma'))
+        self.font_size.setToolTip(_('Veľkosť písma'))
+        if self._has_editable_selection():
+            selection = self.selection
+            self.text_label.setText(_('Text na vloženie') if selection.get('insert_only') else _('Náhradný text'))
+            original = selection.get('font', '')
+            face = resolve_font(None, original, selection.get('flags', 0))
+            self._label_auto_font(original, face.family)
+        else:
+            self.font_family.setItemText(0, _('Automaticky'))
+        if not self.edit_error.isHidden():
+            self.edit_error.setText(_(self.edit_error.property('translationKey')))
+        self._update_pagination()
+        if self.on_home:
+            self.statusBar().showMessage(_('Dokumenty zostávajú v počítači.'))
+        else:
+            self.statusBar().clearMessage()
+
     def _build_ui(self):
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -992,11 +1094,12 @@ class Editor(QMainWindow):
         self.tool_actions = tool_dialogs.add_tool_actions(self)
         self.app_menu.addSeparator()
         self.home_menu = QMenu(self)
-        self.home_menu.addAction(_('O aplikácii…'), self.show_about)
-        self.home_menu.addAction(_('Spracovanie dokumentov a súkromie…'),
-                                 lambda: QDesktopServices.openUrl(QUrl(f'{PROJECT_URL}/blob/main/docs/privacy.md')))
-        self.check_updates_action = self.home_menu.addAction(_('Skontrolovať aktualizácie…'), self.check_updates)
-        self.auto_update_action = self.home_menu.addAction(_('Automatická kontrola aktualizácií'))
+        self._build_language_menu()
+        self._menu_action(self.home_menu, 'O aplikácii…', self.show_about)
+        self._menu_action(self.home_menu, 'Spracovanie dokumentov a súkromie…',
+                          lambda: QDesktopServices.openUrl(QUrl(f'{PROJECT_URL}/blob/main/docs/privacy.md')))
+        self.check_updates_action = self._menu_action(self.home_menu, 'Skontrolovať aktualizácie…', self.check_updates)
+        self.auto_update_action = self._menu_action(self.home_menu, 'Automatická kontrola aktualizácií')
         for action in self.home_menu.actions():
             self.app_menu.addAction(action)
         self.auto_update_action.setCheckable(True)
@@ -1007,73 +1110,65 @@ class Editor(QMainWindow):
             self.check_updates_action.setVisible(False)
             self.auto_update_action.setVisible(False)
         self._menu_button(row, self.app_menu).setObjectName('brand')
-        self.open_button = self._tool_button(_('Otvoriť súbor (Ctrl+O)'), 'open', self.open_file, row)
-        self.save_button = self._tool_button(_('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)'), 'save', self.save_copy, row,
+        self.open_button = self._tool_button('Otvoriť súbor (Ctrl+O)', 'open', self.open_file, row)
+        self.save_button = self._tool_button('Uložiť kópiu (Ctrl+S alebo Ctrl+Shift+S)', 'save', self.save_copy, row,
                                              button_class=QToolButton)
-        # Center Save in the same 28 px as Open, with a separate area for the arrow.
-        arrow_width = 15
-        arrow_side = 'left' if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else 'right'
-        self.save_button.setFixedWidth(self.open_button.width() + arrow_width)
-        self.save_button.setStyleSheet(
-            f'QToolButton {{ padding-{arrow_side}: {arrow_width + 2}px; }} '
-            f'QToolButton::menu-button {{ width: {arrow_width}px; }}')
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         save_menu = QMenu(self.save_button)
-        save_menu.addAction(_('Uložiť PDF'), lambda: self.save_copy())
-        self.searchable_action = save_menu.addAction(_('Uložiť ako prehľadávateľné PDF…'), lambda: self.save_copy(searchable=True))
+        self._menu_action(save_menu, 'Uložiť PDF', lambda: self.save_copy())
+        self.searchable_action = self._menu_action(save_menu, 'Uložiť ako prehľadávateľné PDF…', lambda: self.save_copy(searchable=True))
         self.save_button.setMenu(save_menu)
-        self.print_button = self._tool_button(_('Tlačiť (Ctrl+P)'), 'print', self.print_document, row)
-        self.find_button = self._tool_button(_('Hľadať v dokumente') + ' (Ctrl+F)', 'find', self._open_find, row)
+        self.print_button = self._tool_button('Tlačiť (Ctrl+P)', 'print', self.print_document, row)
+        self.find_button = self._tool_button('Hľadať v dokumente', 'find', self._open_find, row, suffix=' (Ctrl+F)')
         self._toolbar_separator(row)
-        self.undo_button = self._tool_button(_('Späť (Ctrl+Z)'), 'undo', self.undo, row)
-        self.redo_button = self._tool_button(_('Dopredu (Ctrl+Y)'), 'redo', self.redo, row)
+        self.undo_button = self._tool_button('Späť (Ctrl+Z)', 'undo', self.undo, row)
+        self.redo_button = self._tool_button('Dopredu (Ctrl+Y)', 'redo', self.redo, row)
         row.addStretch()
         toolbar_layout.addLayout(row, 0, 0)
         navigation = QHBoxLayout()
         navigation.setSpacing(3)
-        self.previous_button = self._tool_button(_('Predchádzajúca strana'), 'previous', lambda: self.change_page(self.page_index - 1), navigation)
+        self.previous_button = self._tool_button('Predchádzajúca strana', 'previous', lambda: self.change_page(self.page_index - 1), navigation)
         self.page_label = QLabel('0 / 0')
         self.page_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         navigation.addWidget(self.page_label)
-        self.next_button = self._tool_button(_('Nasledujúca strana'), 'next', lambda: self.change_page(self.page_index + 1), navigation)
+        self.next_button = self._tool_button('Nasledujúca strana', 'next', lambda: self.change_page(self.page_index + 1), navigation)
         toolbar_layout.addLayout(navigation, 0, 1, Qt.AlignmentFlag.AlignCenter)
         bar = QHBoxLayout()
         bar.setSpacing(3)
-        self.pages_button = self._tool_button(_('Spravovať strany'), 'pages', None, bar)
+        self.pages_button = self._tool_button('Spravovať strany', 'pages', None, bar)
         self.pages_menu = QMenu(self)
-        self.duplicate_page_action = self.pages_menu.addAction(_('Duplikovať aktuálnu stranu'), self.duplicate_page)
-        self.delete_page_action = self.pages_menu.addAction(_('Odstrániť vybrané strany'), self.delete_page)
-        self.move_up_action = self.pages_menu.addAction(_('Presunúť vybrané strany vyššie'), lambda: self._move_selected(-1))
-        self.move_down_action = self.pages_menu.addAction(_('Presunúť vybrané strany nižšie'), lambda: self._move_selected(1))
-        self.rotate_left_action = self.pages_menu.addAction(_('Otočiť vybrané strany doľava'), lambda: self._rotate_selected(-90))
-        self.rotate_right_action = self.pages_menu.addAction(_('Otočiť vybrané strany doprava'), lambda: self._rotate_selected(90))
+        self.duplicate_page_action = self._menu_action(self.pages_menu, 'Duplikovať aktuálnu stranu', self.duplicate_page)
+        self.delete_page_action = self._menu_action(self.pages_menu, 'Odstrániť vybrané strany', self.delete_page)
+        self.move_up_action = self._menu_action(self.pages_menu, 'Presunúť vybrané strany vyššie', lambda: self._move_selected(-1))
+        self.move_down_action = self._menu_action(self.pages_menu, 'Presunúť vybrané strany nižšie', lambda: self._move_selected(1))
+        self.rotate_left_action = self._menu_action(self.pages_menu, 'Otočiť vybrané strany doľava', lambda: self._rotate_selected(-90))
+        self.rotate_right_action = self._menu_action(self.pages_menu, 'Otočiť vybrané strany doprava', lambda: self._rotate_selected(90))
         self.pages_menu.addSeparator()
-        self.insert_pdf_action = self.pages_menu.addAction(_('Vložiť PDF za aktuálnu stranu…'), self.insert_pdf)
+        self.insert_pdf_action = self._menu_action(self.pages_menu, 'Vložiť PDF za aktuálnu stranu…', self.insert_pdf)
         self.pages_button.setMenu(self.pages_menu)
         self.pages_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self._toolbar_separator(bar)
-        self.region_button = self._tool_button(_('Pridať textové pole'), 'text', None, bar)
+        self.region_button = self._tool_button('Pridať textové pole', 'text', None, bar)
         self.region_button.setCheckable(True)
         self.region_button.toggled.connect(self._region_toggled)
-        self.cover_button = self._tool_button(_('Vybrať oblasť'), 'cover', None, bar)
+        self.cover_button = self._tool_button('Vybrať oblasť', 'cover', None, bar)
         self.cover_button.setCheckable(True)
         self.cover_button.toggled.connect(self._cover_toggled)
         self._toolbar_separator(bar)
-        self.minus_button = self._tool_button(_('Oddialiť (Ctrl+-)'), 'minus', lambda: self.view.zoom(0.8), bar)
+        self.minus_button = self._tool_button('Oddialiť (Ctrl+-)', 'minus', lambda: self.view.zoom(0.8), bar)
         self.zoom_label = QLabel('100 %')
         self.zoom_label.setObjectName('zoomLevel')
         self.zoom_label.setMinimumWidth(42)
         self.zoom_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.zoom_label.setToolTip(_('Zväčšenie dokumentu'))
         bar.addWidget(self.zoom_label)
-        self.plus_button = self._tool_button(_('Priblížiť (Ctrl++ alebo Ctrl+=)'), 'plus', lambda: self.view.zoom(1.25), bar)
-        self.fit_button = self._tool_button(_('Na šírku (Ctrl+0)'), 'fit', lambda: self.view.fit_width(), bar)
-        if self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
-            self.home_button = tool_dialogs.home_button(row, self.show_home)
-        else:
-            self._toolbar_separator(bar)
-            self.home_button = tool_dialogs.home_button(bar, self.show_home)
+        self.plus_button = self._tool_button('Priblížiť (Ctrl++ alebo Ctrl+=)', 'plus', lambda: self.view.zoom(1.25), bar)
+        self.fit_button = self._tool_button('Na šírku (Ctrl+0)', 'fit', lambda: self.view.fit_width(), bar)
+        self._file_row, self._edit_row = row, bar
+        self.home_separator = self._toolbar_separator(bar)
+        self.home_button = tool_dialogs.home_button(bar, self.show_home)
         toolbar_layout.addLayout(bar, 0, 2, Qt.AlignmentFlag.AlignRight)
+        self._arrange_toolbar()
         side_width = max(row.minimumSize().width(), bar.minimumSize().width())
         toolbar_layout.setColumnMinimumWidth(0, side_width)
         toolbar_layout.setColumnMinimumWidth(2, side_width)
@@ -1101,9 +1196,9 @@ class Editor(QMainWindow):
         self.find_input.textChanged.connect(self._restart_find)
         self.find_input.returnPressed.connect(lambda: self._move_find(1))
         find_row.addWidget(self.find_input, 1)
-        self.find_previous = self._tool_button(_('Predchádzajúci výsledok'), 'previous', lambda: self._move_find(-1), find_row, button_class=QToolButton)
-        self.find_next = self._tool_button(_('Ďalší výsledok'), 'next', lambda: self._move_find(1), find_row, button_class=QToolButton)
-        self._tool_button(_('Zavrieť hľadanie'), 'close', self._close_find, find_row, button_class=QToolButton)
+        self.find_previous = self._tool_button('Predchádzajúci výsledok', 'previous', lambda: self._move_find(-1), find_row, button_class=QToolButton)
+        self.find_next = self._tool_button('Ďalší výsledok', 'next', lambda: self._move_find(1), find_row, button_class=QToolButton)
+        self._tool_button('Zavrieť hľadanie', 'close', self._close_find, find_row, button_class=QToolButton)
         find_layout.addLayout(find_row)
         self.find_status = QLabel()
         self.find_status.setObjectName('findStatus')
@@ -1136,7 +1231,7 @@ class Editor(QMainWindow):
         title.setObjectName('paneltitle')
         panel_header = QHBoxLayout()
         panel_header.addWidget(title, 1)
-        self.cancel_button = self._tool_button(_('Zrušiť výber (Escape)'), 'close', self.cancel_selection, panel_header, button_class=QToolButton)
+        self.cancel_button = self._tool_button('Zrušiť výber (Escape)', 'close', self.cancel_selection, panel_header, button_class=QToolButton)
         self.cancel_button.setFixedSize(32, 32)
         self.cancel_button.setIconSize(QSize(16, 16))
         form.addLayout(panel_header)
@@ -1363,17 +1458,39 @@ class Editor(QMainWindow):
         layout.addSpacing(4)
         layout.addWidget(line)
         layout.addSpacing(4)
+        return line
+
+    def _arrange_toolbar(self):
+        # Keep the close button at the physical right edge when changing to or from Arabic.
+        rtl = self.isRightToLeft()
+        self.home_separator.setVisible(not rtl)
+        if rtl and self._file_row.indexOf(self.home_button) == -1:
+            self._file_row.insertWidget(0, self.home_button)
+        elif not rtl and self._edit_row.indexOf(self.home_button) == -1:
+            self._edit_row.addWidget(self.home_button)
+        # Center Save in the same 28 px as Open, with a separate area for the arrow.
+        arrow_width = 15
+        arrow_side = 'left' if rtl else 'right'
+        self.save_button.setFixedWidth(self.open_button.width() + arrow_width)
+        self.save_button.setStyleSheet(
+            f'QToolButton {{ padding-{arrow_side}: {arrow_width + 2}px; }} '
+            f'QToolButton::menu-button {{ width: {arrow_width}px; }}')
 
     def _menu_button(self, layout, menu):
-        label = _('Ponuka aplikácie {name}').format(name=APP_NAME)
-        button = self._tool_button(label, 'menu', None, layout)
+        button = self._tool_button('Ponuka aplikácie {name}', 'menu', None, layout)
         button.setFixedSize(32, 32)
         button.setIconSize(QSize(21, 21))
         button.setMenu(menu)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         return button
 
-    def _tool_button(self, label, symbol, callback, layout, *, button_class=ToolbarButton):
+    @staticmethod
+    def _translate_button(button):
+        label = _(button.property('translationKey')).format(name=APP_NAME) + (button.property('labelSuffix') or '')
+        button.setToolTip(label)
+        button.setAccessibleName(label)
+
+    def _tool_button(self, key, symbol, callback, layout, *, button_class=ToolbarButton, suffix=''):
         pixmap = QPixmap(24, 24)
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
@@ -1474,8 +1591,9 @@ class Editor(QMainWindow):
         button.setIconSize(QSize(17, 17))
         button.setFixedSize(28, 28)
         button.setAutoRaise(True)
-        button.setToolTip(label)
-        button.setAccessibleName(label)
+        button.setProperty('translationKey', key)
+        button.setProperty('labelSuffix', suffix)
+        self._translate_button(button)
         if callback:
             button.clicked.connect(callback)
         layout.addWidget(button)
@@ -1542,6 +1660,7 @@ class Editor(QMainWindow):
 
     def _update_tool_actions(self):
         busy = self._busy()
+        self.language_menu.setEnabled(not busy)
         for key, action in zip(tool_dialogs.TOOLS, self.tool_actions, strict=True):
             action.setEnabled(not busy and tool_dialogs.tool_available(self, key))
 
@@ -1600,9 +1719,9 @@ class Editor(QMainWindow):
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         button.setAutoRepeat(True)
         button.setAutoRepeatInterval(120)
-        label = f"{_('Veľkosť písma')} {step:+d} pt"
-        button.setAccessibleName(label)
-        button.setToolTip(label)
+        button.setProperty('translationKey', 'Veľkosť písma')
+        button.setProperty('labelSuffix', f' {step:+d} pt')
+        self._translate_button(button)
         button.clicked.connect(lambda: self._select_font_size(self.font_size.currentData() + step))
         return button
 
@@ -1618,6 +1737,10 @@ class Editor(QMainWindow):
         self.font_size.blockSignals(False)
         self._font_changed(initial=initial)
 
+    def _label_auto_font(self, original, family):
+        self.font_family.setItemText(0, f"{_('Automaticky')} · {family}")
+        self.font_family.setToolTip(_('Pôvodné písmo: {font}').format(font=original) if original else _('Písmo'))
+
     def _font_changed(self, *, initial=False):
         if not self._has_editable_selection():
             return
@@ -1631,8 +1754,7 @@ class Editor(QMainWindow):
             self.font_family.blockSignals(False)
         face = resolve_font(self.font_family.currentData(), original, self.selection.get('flags', 0))
         if initial:
-            self.font_family.setItemText(0, f"{_('Automaticky')} · {face.family}")
-            self.font_family.setToolTip(_('Pôvodné písmo: {font}').format(font=original) if original else _('Písmo'))
+            self._label_auto_font(original, face.family)
         # Changing the plain text document's default keeps the caret, selection and typing history.
         document = self.text.document()
         font = document.defaultFont()
@@ -2177,11 +2299,11 @@ class Editor(QMainWindow):
         column.addStretch()
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
-        duplicate = self._tool_button(_('Duplikovať stranu'), 'pages',
+        duplicate = self._tool_button('Duplikovať stranu', 'pages',
             lambda: self._thumbnail_action(item, self.duplicate_page), row, button_class=QToolButton)
         duplicate.setObjectName('duplicatePage')
         row.addStretch()
-        delete = self._tool_button(_('Odstrániť stranu'), 'close',
+        delete = self._tool_button('Odstrániť stranu', 'close',
             lambda: self._thumbnail_action(item, self.delete_page), row, button_class=QToolButton)
         delete.setObjectName('deletePage')
         for button in (duplicate, delete):
@@ -2716,7 +2838,8 @@ class Editor(QMainWindow):
                 characters=self.selection.get('characters'), exact_size=self.selection.get('exact_size', False),
                 font_family=self.font_family.currentData())
         except Exception as exc:
-            self.edit_error.setText(_(ERRORS.get(str(exc), str(exc))))
+            self.edit_error.setProperty('translationKey', ERRORS.get(str(exc), str(exc)))
+            self.edit_error.setText(_(self.edit_error.property('translationKey')))
             self.edit_error.show()
             if not automatic:
                 self._error(exc)
@@ -3337,13 +3460,13 @@ def main():
     if not is_packaged_process():
         set_app_id()
     application = QApplication(sys.argv)
-    configure_language(application)
     application.setApplicationName(APP_NAME)
     application.setApplicationDisplayName(APP_NAME)
     application.setApplicationVersion(VERSION)
     application.setWindowIcon(QIcon(str(APP_ICON)))
     apply_light_theme(application)
     if arguments.apply_portable_update:
+        configure_language(application, saved_language(QSettings('BluePencil', 'BluePencil')))
         if sys.platform != 'win32' or not getattr(sys, 'frozen', False) or is_packaged_process():
             return 2
         try:

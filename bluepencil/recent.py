@@ -87,36 +87,55 @@ class RecentFiles(QWidget):
             QListWidget::item:hover { background: #f5f8fd; }
             QListWidget::item:selected { background: #e5efff; }
             QLabel#recentName { font-size: 14px; font-weight: 600; }
-            QLabel#recentDetail { font-size: 12px; color: #52647b; }
+            QLabel#recentDetail, QLabel#recentStatus { font-size: 12px; color: #52647b; }
             QToolButton#forgetFile { font-size: 18px; color: #5f6f85; padding: 0; }
         ''')
         body = QVBoxLayout(self)
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(8)
         header = QHBoxLayout()
-        title = QLabel(_('Naposledy upravené'))
-        title.setObjectName('recentTitle')
-        header.addWidget(title, 1)
+        self.title = QLabel()
+        self.title.setObjectName('recentTitle')
+        header.addWidget(self.title, 1)
         self.clear_button = QToolButton()
         self.clear_button.setObjectName('clearRecent')
-        self.clear_button.setText(_('Vymazať zoznam'))
         self.clear_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clear_button.clicked.connect(self.clear)
         header.addWidget(self.clear_button)
         body.addLayout(header)
-        self.hint = QLabel(_('Tu sa zobrazia súbory, ktoré upravíte a uložíte.'))
+        self.hint = QLabel()
         self.hint.setObjectName('muted')
         self.hint.setWordWrap(True)
         body.addWidget(self.hint, 1, Qt.AlignmentFlag.AlignTop)
         self.list = _FileList()
-        self.list.setAccessibleName(title.text())
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
         self.list.setMouseTracking(True)
         self.list.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
         self.list.itemClicked.connect(self._activate)
         body.addWidget(self.list, 1)
+        self.retranslate()
         self.refresh()
+
+    def retranslate(self):
+        self.title.setText(_('Naposledy upravené'))
+        self.list.setAccessibleName(self.title.text())
+        self.clear_button.setText(_('Vymazať zoznam'))
+        self.hint.setText(_('Tu sa zobrazia súbory, ktoré upravíte a uložíte.'))
+        for index in range(self.list.count()):
+            item = self.list.item(index)
+            path = Path(item.data(Qt.ItemDataRole.UserRole))
+            row = self.list.itemWidget(item)
+            self._label_remove(row.findChild(QToolButton, 'forgetFile'), path)
+            if path == self._draft:
+                status = _('Neuložené zmeny')
+                row.findChild(QLabel, 'recentStatus').setText(status)
+                item.setData(Qt.ItemDataRole.AccessibleTextRole, f'{path} · {status}')
+
+    @staticmethod
+    def _label_remove(button, path):
+        button.setToolTip(_('Odstrániť zo zoznamu'))
+        button.setAccessibleName(f'{button.toolTip()} {path.name}')
 
     def _history(self):
         stored = self.settings.value(_KEY, [])
@@ -205,14 +224,13 @@ class RecentFiles(QWidget):
         info.addWidget(_ElidedLabel(str(path.parent), 'recentDetail'))
         layout.addLayout(info, 1)
         detail = QLabel(status)
-        detail.setObjectName('recentDetail')
+        detail.setObjectName('recentStatus')
         layout.addWidget(detail)
         remove = QToolButton()
         remove.setObjectName('forgetFile')
         remove.setText('×')
         remove.setFixedSize(28, 28)
-        remove.setToolTip(_('Odstrániť zo zoznamu'))
-        remove.setAccessibleName(f'{remove.toolTip()} {path.name}')
+        self._label_remove(remove, path)
         # A row's deletion is deferred by Qt. Its signal must not keep the
         # entire panel alive until the last removed row is being destroyed.
         remove.setProperty('filePath', str(path))

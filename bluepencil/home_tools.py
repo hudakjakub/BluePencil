@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 from .i18n import _
 from .pdf_tools import Job
 from .tool_dialogs import (
-    CONVERSIONS, HINTS, TOOLS, ConversionChoices, ToolTile, compression_summary, default_target, file_list, file_size,
+    CONVERSIONS, HINTS, TOOLS, ConversionChoices, ToolTile, compression_sizes, default_target, file_list, file_size,
     home_button, tool_icon, tool_settings,
 )
 from .tool_result import ToolResult, result_icon
@@ -35,6 +35,7 @@ class DropZone(QWidget):
 
 class ToolForm(QWidget):
     requested = Signal()
+    language_changed = Signal()
 
     def __init__(self, action):
         super().__init__()
@@ -47,20 +48,20 @@ class ToolForm(QWidget):
         self.body = QVBoxLayout(self)
         self.body.setContentsMargins(0, 0, 0, 0)
         self.body.setSpacing(6)
-        self.submit = QPushButton(_('Uložiť bez hesla') if action == 'unlock' else _(TOOLS[action]))
+        self.submit = QPushButton()
         self.submit.setObjectName('primary')
         self.submit.clicked.connect(self.requested)
         self.pattern = 'PDF (*.pdf)'
-        message = _('Sem presuňte súbory PDF.') if self.multi else _('Sem presuňte PDF.')
+        self.drop_message = 'Sem presuňte súbory PDF.' if self.multi else 'Sem presuňte PDF.'
         self.extensions = ('.pdf',)
         if action == 'images':
-            self.pattern = _('Obrázky (*.jpg *.jpeg *.png)')
+            self.pattern = 'Obrázky (*.jpg *.jpeg *.png)'
             self.extensions = ('.jpg', '.jpeg', '.png')
-            message = _('Sem presuňte obrázky JPG alebo PNG.')
+            self.drop_message = 'Sem presuňte obrázky JPG alebo PNG.'
         elif action == 'presentation':
             self.pattern = 'PowerPoint (*.pptx)'
             self.extensions = ('.pptx',)
-            message = _('Sem presuňte prezentáciu PowerPoint.')
+            self.drop_message = 'Sem presuňte prezentáciu PowerPoint.'
         self.zone = self.add(DropZone(), 1)
         self.zone.setObjectName('toolDrop')
         self.zone.setAcceptDrops(True)
@@ -68,11 +69,11 @@ class ToolForm(QWidget):
         zone.setContentsMargins(7, 7, 7, 7)
         zone.setSpacing(5)
         zone.addStretch()
-        self.filename = QLabel(message, textFormat=Qt.TextFormat.PlainText, wordWrap=True)
+        self.filename = QLabel(textFormat=Qt.TextFormat.PlainText, wordWrap=True)
         self.filename.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.filename.setAlignment(Qt.AlignmentFlag.AlignCenter)
         zone.addWidget(self.filename)
-        self.pick = QPushButton(_('Vybrať súbory') if self.multi else _('Vybrať súbor'))
+        self.pick = QPushButton()
         self.pick.clicked.connect(self.choose_input)
         zone.addWidget(self.pick, 0, Qt.AlignmentFlag.AlignCenter)
         zone.addStretch()
@@ -84,9 +85,9 @@ class ToolForm(QWidget):
                 signal.connect(self._display_list)
             self._display_list()
         elif action in HINTS:
-            hint = self.add(QLabel(_(HINTS[action]), wordWrap=True))
-            hint.setObjectName('muted')
-            hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.hint = self.add(QLabel(wordWrap=True))
+            self.hint.setObjectName('muted')
+            self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         if action == 'split':
             self.submit.hide()
         self.settings = tool_settings(self, action)
@@ -95,8 +96,6 @@ class ToolForm(QWidget):
         self.destination.setIcon(QIcon(result_icon(folder=True)))
         self.destination.setIconSize(QSize(20, 20))
         self.destination.setFixedSize(32, 32)
-        self.destination.setAccessibleName(_('Zmeniť priečinok'))
-        self.destination.setToolTip(_('Zmeniť priečinok'))
         self.destination.clicked.connect(self.choose_folder)
         self.folder_label = self.add(QLabel(textFormat=Qt.TextFormat.PlainText))
         self.folder_label.setObjectName('muted')
@@ -106,8 +105,24 @@ class ToolForm(QWidget):
         self.footer.addWidget(self.submit, 1)
         self.footer.addWidget(self.destination, 0, Qt.AlignmentFlag.AlignTrailing)
         self.body.addLayout(self.footer)
+        self.retranslate()
         if not self.multi:
             self.set_valid(self.valid)
+
+    def retranslate(self):
+        labels = {'unlock': 'Uložiť bez hesla', 'compress': 'Zmenšiť PDF'}
+        self.submit.setText(_(labels.get(self.action, TOOLS[self.action])))
+        self.pick.setText(_('Vybrať súbory') if self.multi else _('Vybrať súbor'))
+        if self.multi:
+            self._display_list()
+        elif self.action in HINTS:
+            self.hint.setText(_(HINTS[self.action]))
+        if not self.source:
+            self.filename.setText(_(self.drop_message))
+        self.destination.setAccessibleName(_('Zmeniť priečinok'))
+        self.destination.setToolTip(_('Zmeniť priečinok'))
+        self.language_changed.emit()
+        self._fit_labels()
 
     def add(self, widget, stretch=0):
         self.body.addWidget(widget, stretch)
@@ -171,6 +186,9 @@ class ToolForm(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._fit_labels()
+
+    def _fit_labels(self):
         self._fit_name()
         needed = self.submit.sizeHint().width() + self.footer.spacing() + self.destination.width()
         self.footer.setDirection(QBoxLayout.Direction.BottomToTop if self.width() < needed
@@ -178,7 +196,7 @@ class ToolForm(QWidget):
         self._fit_destination()
 
     def choose_input(self):
-        args = (self, _(TOOLS[self.action]), '', self.pattern)
+        args = (self, _(TOOLS[self.action]), '', _(self.pattern))
         if self.multi:
             names, _filter = QFileDialog.getOpenFileNames(*args)
         else:
@@ -244,6 +262,7 @@ class HomeTools(QWidget):
         self.body.setContentsMargins(11, 8, 11, 11)
         self.body.setSpacing(6)
         header = QHBoxLayout()
+        self.header = header
         self.icon = QLabel()
         header.addWidget(self.icon)
         self.title = QLabel()
@@ -254,16 +273,17 @@ class HomeTools(QWidget):
         self.body.addLayout(header)
         self.choices = ConversionChoices(actions, self._switch_format)
         self.body.addWidget(self.choices, 1)
-        self.change = QPushButton(_('Zmeniť formát'))
+        self.change = QPushButton()
         self.change.setObjectName('changeFormat')
         self.change.clicked.connect(self._choose_format)
         self.body.addWidget(self.change)
         self.result = ToolResult()
         self.result.finished.connect(self._finished)
         self.body.addWidget(self.result, 1)
-        self.again = QPushButton(_('Ďalší súbor'))
+        self.again = QPushButton()
         self.again.clicked.connect(self._reset)
         self.body.addWidget(self.again)
+        self.retranslate()
         self.setMinimumHeight(316)
         self.setMaximumHeight(422)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -285,6 +305,20 @@ class HomeTools(QWidget):
             QPushButton#destination { padding: 3px; }
             QLineEdit, QComboBox { padding: 5px 8px; }
         ''')
+
+    def retranslate(self):
+        self.change.setText(_('Zmeniť formát'))
+        self.again.setText(_('Ďalší súbor'))
+        self.back.setToolTip(_('Domov'))
+        self.back.setAccessibleName(_('Domov'))
+        self.header.removeWidget(self.back)
+        self.header.insertWidget(0 if self.isRightToLeft() else -1, self.back)
+        self.choices.retranslate()
+        self.result.retranslate()
+        if self.form:
+            self.form.retranslate()
+        if self.key:
+            self._title(self.form.action if self.form and self.choices.isHidden() else self.key)
 
     def highlight(self, active):
         if bool(self.detail.property('active')) == active:
@@ -423,8 +457,8 @@ class HomeTools(QWidget):
         self.editor._update_actions()
         if self.editor._execute_job(job):
             self.form.clear_passwords()
-            summary = compression_summary(job) if job.action == 'compress' else ''
-            self.result.complete(job.target, summary)
+            sizes = compression_sizes(job) if job.action == 'compress' else None
+            self.result.complete(job.target, sizes)
         else:
             self.result.reset()
             self.result.hide()

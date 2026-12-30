@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Προσθήκη PDF στο τέλος — κάντε κλικ ή αποθέστε εδώ ένα PDF",
   "Append PDF to document": "Προσθήκη PDF στο τέλος του εγγράφου",
   "{name} application menu": "Μενού εφαρμογής {name}",
+  "Language": "Γλώσσα",
+  "Use system language": "Χρήση της γλώσσας του συστήματος",
   "About…": "Σχετικά…",
   "Check for updates…": "Έλεγχος για ενημερώσεις…",
   "Automatic update checks": "Αυτόματος έλεγχος ενημερώσεων",

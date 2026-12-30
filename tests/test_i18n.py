@@ -7,11 +7,12 @@ from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
+from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QToolButton
 import pymupdf
 
 from bluepencil.app_info import APP_NAME
-from bluepencil.i18n import EN, LANGUAGES, catalog, configure_language, language
+from bluepencil.i18n import EN, LANGUAGES, LANGUAGE_SETTING, catalog, configure_language, language
 from bluepencil.main import Editor, apply_light_theme
 
 
@@ -120,6 +121,104 @@ class LanguageTests(unittest.TestCase):
                     self.assertIn(disclaimer, question.call_args.args[2])
                     self.assertEqual(question.call_args.args[-1], QMessageBox.StandardButton.No)
                 window.close()
+
+
+class LanguageMenuTests(unittest.TestCase):
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication([])
+        self.addCleanup(configure_language, self.app)
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / 'source.pdf'
+        self.settings = QSettings(str(self.path.with_suffix('.ini')), QSettings.Format.IniFormat)
+        for target, value in [('bluepencil.main.QSettings', self.settings), ('bluepencil.i18n.system_language', 'en')]:
+            control = patch(target, return_value=value)
+            control.start()
+            self.addCleanup(control.stop)
+
+    def editor(self):
+        window = Editor()
+        self.addCleanup(window.deleteLater)
+        self.addCleanup(window.close)
+        return window
+
+    def test_both_menus_remember_language_and_restore_system_default(self):
+        self.settings.setValue(LANGUAGE_SETTING, 'unknown')
+        w = self.editor()
+        self.assertIn(w.language_menu.menuAction(), w.home_menu.actions())
+        self.assertIn(w.language_menu.menuAction(), w.app_menu.actions())
+        self.assertEqual(set(w.language_actions), LANGUAGES | {''})
+        self.assertTrue(w.language_actions[''].isChecked())
+        self.assertEqual(w.language_menu.title(), 'Language')
+        w.language_actions['sk'].trigger()
+        self.assertEqual(w.language_menu.title(), 'Jazyk')
+        self.assertEqual(w.language_actions[''].text(), 'Použiť jazyk systému')
+        self.assertEqual(w.recent.title.text(), 'Naposledy upravené')
+        self.assertEqual(self.settings.value(LANGUAGE_SETTING), 'sk')
+        w.close()
+        reopened = self.editor()
+        self.assertEqual(reopened.open_button.toolTip(), 'Otvoriť súbor (Ctrl+O)')
+        self.assertTrue(reopened.language_actions['sk'].isChecked())
+        reopened.language_actions[''].trigger()
+        self.assertFalse(self.settings.contains(LANGUAGE_SETTING))
+        self.assertEqual(reopened.open_button.toolTip(), 'Open file (Ctrl+O)')
+        self.assertEqual([code for code, action in reopened.language_actions.items() if action.isChecked()], [''])
+
+    def test_switch_preserves_pending_text_page_and_undo(self):
+        with pymupdf.open() as pdf:
+            pdf.new_page().insert_text((50, 80), 'Original')
+            pdf.save(self.path)
+        self.settings.setValue(LANGUAGE_SETTING, 'ar')
+        w = self.editor()
+        self.assertTrue(w.isRightToLeft())
+        with patch.object(w, '_auto_ocr'):
+            w.show()
+            w.open_file(path=self.path)
+            pdf = w.pdf
+            try:
+                w.duplicate_page()
+                w.select_text(pdf.spans(w.page_index)[0])
+                w.text.setPlainText('Draft')
+                w.auto_apply_timer.stop()
+                w.view.zoom(1.25)
+                zoom = w.view.transform().m11()
+                selection = w.selection
+                w.language_actions['sk'].trigger()
+                self.assertFalse(w.isRightToLeft())
+                self.assertEqual(w.page_label.accessibleName(), 'Strana 2 z 2')
+                self.assertEqual(w.text_label.text(), 'Náhradný text')
+                self.assertEqual(w.text.toPlainText(), 'Draft')
+                self.assertTrue(w.pending)
+                self.assertIs(w.selection, selection)
+                self.assertIs(w.pdf, pdf)
+                self.assertTrue(pdf.can_undo)
+                self.assertEqual(w.view.transform().m11(), zoom)
+            finally:
+                w.auto_apply_timer.stop()
+                pdf.close()
+                w.pdf = None
+                w.pending = False
+
+    def test_switch_preserves_selected_file_and_manual_compression_limit(self):
+        w = self.editor()
+        self.path.write_bytes(b' ' * 600_000)
+        w.recent.set_draft(self.path)
+        w.recent.list.setCurrentRow(0)
+        w.home_tools.buttons['compress'].click()
+        form = w.home_tools.form
+        form.set_files([self.path])
+        target = form.compression.target
+        target.setCurrentIndex(target.findData('custom'))
+        target.activated.emit(target.currentIndex())
+        self.assertEqual(form.compression.units.currentText(), 'KB')
+        form.compression.custom.setValue(350)
+        self.assertEqual(form.job().max_bytes, 350_000)
+        w.language_actions['sk'].trigger()
+        self.assertEqual(w.recent.list.currentRow(), 0)
+        self.assertEqual(form.sources(), [self.path])
+        self.assertEqual(form.job().max_bytes, 350_000)
+        self.assertEqual(form.compression.label.text(), 'Cieľová veľkosť')
+        self.assertEqual(form.submit.text(), 'Zmenšiť PDF')
 
 
 if __name__ == '__main__':

@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Lisää PDF loppuun – napsauta tai pudota PDF-tiedosto tähän",
   "Append PDF to document": "Lisää PDF asiakirjan loppuun",
   "{name} application menu": "{name}:n sovellusvalikko",
+  "Language": "Kieli",
+  "Use system language": "Käytä järjestelmän kieltä",
   "About…": "Tietoja…",
   "Check for updates…": "Tarkista päivitykset…",
   "Automatic update checks": "Automaattinen päivitysten tarkistus",

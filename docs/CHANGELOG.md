@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.51
+
+- Choose a language from the menu on Home or in the editor. Blue Pencil switches immediately, remembers your choice and lets you switch back to the Windows setting.
+
 ## 0.1.50
 
 - Enlarge the Open file icon and align Save with the other toolbar icons, keeping its dropdown arrow separate.

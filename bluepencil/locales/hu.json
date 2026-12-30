@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "PDF hozzáfűzése — kattintson ide, vagy húzzon ide egy PDF-et",
   "Append PDF to document": "PDF hozzáfűzése a dokumentumhoz",
   "{name} application menu": "Az {name} alkalmazásmenüje",
+  "Language": "Nyelv",
+  "Use system language": "A rendszer nyelvének használata",
   "About…": "Névjegy…",
   "Check for updates…": "Frissítések keresése…",
   "Automatic update checks": "Frissítések automatikus keresése",

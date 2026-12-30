@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "Dodaj PDF na kraj — kliknite ili povucite PDF ovamo",
   "Append PDF to document": "Dodaj PDF na kraj dokumenta",
   "{name} application menu": "Izbornik aplikacije {name}",
+  "Language": "Jezik",
+  "Use system language": "Koristi jezik sustava",
   "About…": "O aplikaciji…",
   "Check for updates…": "Provjeri ima li ažuriranja…",
   "Automatic update checks": "Automatska provjera ažuriranja",

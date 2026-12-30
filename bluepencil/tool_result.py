@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from .i18n import _
+from .tool_dialogs import format_compression_sizes
 
 
 class _Checkmark(QWidget):
@@ -108,12 +109,16 @@ class _OutputRow(QFrame):
         self.path = path
         self._press = None
         self.setToolTip(str(path))
-        self.setAccessibleName(_('Uložené do {path}').format(path=path))
-        self.setAccessibleDescription(_('Potiahnutím skopírujete výsledok.'))
+        self.retranslate()
         self.icon.setPixmap(result_icon(path.is_dir()))
         self.location.setText(str(path))
-        self.location.setAccessibleName(self.accessibleName())
         self._fit_name()
+
+    def retranslate(self):
+        if self.path:
+            self.setAccessibleName(_('Uložené do {path}').format(path=self.path))
+            self.setAccessibleDescription(_('Potiahnutím skopírujete výsledok.'))
+            self.location.setAccessibleName(self.accessibleName())
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -197,17 +202,28 @@ class ToolResult(QWidget):
         self.row = _OutputRow()
         layout.addWidget(self.row)
         self.footer = QHBoxLayout()
-        self.hint = QLabel(_('Potiahnutím skopírujete výsledok.'))
+        self.hint = QLabel()
         self.hint.setObjectName('dragHint')
         self.hint.setWordWrap(True)
         self.hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.footer.addWidget(self.hint, 1)
-        self.open_folder = QPushButton(_('Otvoriť priečinok'))
+        self.open_folder = QPushButton()
         self.open_folder.clicked.connect(self._open_folder)
         self.footer.addWidget(self.open_folder)
         layout.addLayout(self.footer)
         layout.addStretch()
         self.reset()
+        self.retranslate()
+
+    def retranslate(self):
+        self.hint.setText(_('Potiahnutím skopírujete výsledok.'))
+        self.open_folder.setText(_('Otvoriť priečinok'))
+        self.row.retranslate()
+        if self._running:
+            self.status.setText(_('Spracúvam…'))
+        elif self.path:
+            self.status.setText(format_compression_sizes(self.sizes).replace(' · ', '\n'))
+        self.progress.setAccessibleName(self.status.text())
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -221,7 +237,7 @@ class ToolResult(QWidget):
         self._minimum.stop()
         self.check.animation.stop()
         self.path = None
-        self.summary = ''
+        self.sizes = None
         self.row.path = None
         self._running = False
         for widget in (self.check, self.status, self.progress, self.row, self.hint, self.open_folder):
@@ -230,18 +246,17 @@ class ToolResult(QWidget):
     def start(self):
         self.reset()
         self._running = True
-        self.status.setText(_('Spracúvam…'))
+        self.retranslate()
         self.status.show()
-        self.progress.setAccessibleName(self.status.text())
         self.progress.setRange(0, 0)
         self.progress.show()
         self._minimum.start(1250)
 
-    def complete(self, path: Path, summary=''):
+    def complete(self, path: Path, sizes=None):
         if not self._running or self.path is not None:
             return
         self.path = Path(path).absolute()
-        self.summary = summary
+        self.sizes = sizes
         if not self._minimum.isActive():
             self._reveal()
 
@@ -249,10 +264,9 @@ class ToolResult(QWidget):
         if not self._running or self.path is None:
             return
         self._running = False
-        self.status.setText(self.summary.replace(' · ', '\n') or _('Hotovo'))
+        self.retranslate()
         self.progress.setRange(0, 100)
         self.progress.setValue(100)
-        self.progress.setAccessibleName(self.status.text())
         self.row.set_output(self.path)
         self.row.show()
         self.hint.show()

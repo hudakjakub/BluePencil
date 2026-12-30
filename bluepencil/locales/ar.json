@@ -53,6 +53,8 @@
   "Append PDF — click or drop a PDF here": "إلحاق PDF — انقر أو اسحب ملف PDF إلى هنا",
   "Append PDF to document": "إلحاق PDF بالمستند",
   "{name} application menu": "قائمة تطبيق {name}",
+  "Language": "اللغة",
+  "Use system language": "استخدام لغة النظام",
   "About…": "حول التطبيق…",
   "Check for updates…": "التحقق من التحديثات…",
   "Automatic update checks": "التحقق التلقائي من التحديثات",

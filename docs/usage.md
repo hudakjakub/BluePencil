@@ -1,8 +1,11 @@
 # Using Blue Pencil
 
-The interface follows your preferred Windows display language. If a translation
-is available for another preferred language, the app uses it; otherwise it uses
-English. The interface supports all 24 official EU languages as well as Arabic,
+Open **☰ → Language** on Home or in the editor to change the interface language.
+The change takes effect immediately and stays in place the next time you open Blue Pencil.
+Choose **Use system language** to follow your Windows language preferences again.
+This is the default. If none of your preferred languages are available, Blue Pencil uses English.
+
+The interface supports all 24 official EU languages as well as Arabic,
 Chinese (Simplified), Hindi, Indonesian, Japanese, Korean, Russian and Turkish.
 OCR uses the languages installed in Windows.
 
