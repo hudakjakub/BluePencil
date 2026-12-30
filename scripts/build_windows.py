@@ -108,6 +108,8 @@ def main():
     if not dotnet:
         raise FileNotFoundError('The .NET 10 SDK is required to build Windows printing')
     native_printer = build / 'windows_print'
+    # A previous publish can leave a symbol file containing the local source path.
+    (native_printer / 'WindowsPrint.pdb').unlink(missing_ok=True)
     native_env = build_environment()
     native_env['DOTNET_CLI_TELEMETRY_OPTOUT'] = '1'
     subprocess.run([dotnet, 'publish', str(ROOT / 'windows_print' / 'WindowsPrint.csproj'),
