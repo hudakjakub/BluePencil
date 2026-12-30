@@ -2,9 +2,9 @@
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (
-    QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QBoxLayout, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
 
@@ -14,7 +14,7 @@ from .tool_dialogs import (
     CONVERSIONS, HINTS, TOOLS, ConversionChoices, ToolTile, compression_summary, default_target, file_list, file_size,
     home_button, tool_icon, tool_settings,
 )
-from .tool_result import ToolResult
+from .tool_result import ToolResult, result_icon
 from .transitions import prepare_transition
 
 
@@ -90,14 +90,22 @@ class ToolForm(QWidget):
         if action == 'split':
             self.submit.hide()
         self.settings = tool_settings(self, action)
-        self.destination = QPushButton(_('Vedľa pôvodného súboru'))
+        self.destination = QPushButton()
         self.destination.setObjectName('destination')
+        self.destination.setIcon(QIcon(result_icon(folder=True)))
+        self.destination.setIconSize(QSize(20, 20))
+        self.destination.setFixedSize(32, 32)
         self.destination.setAccessibleName(_('Zmeniť priečinok'))
         self.destination.setToolTip(_('Zmeniť priečinok'))
-        self.destination.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.destination.clicked.connect(self.choose_folder)
-        self.add(self.destination)
-        self.add(self.submit)
+        self.folder_label = self.add(QLabel(textFormat=Qt.TextFormat.PlainText))
+        self.folder_label.setObjectName('muted')
+        self.folder_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.folder_label.hide()
+        self.footer = QHBoxLayout()
+        self.footer.addWidget(self.submit, 1)
+        self.footer.addWidget(self.destination, 0, Qt.AlignmentFlag.AlignTrailing)
+        self.body.addLayout(self.footer)
         if not self.multi:
             self.set_valid(self.valid)
 
@@ -164,6 +172,9 @@ class ToolForm(QWidget):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self._fit_name()
+        needed = self.submit.sizeHint().width() + self.footer.spacing() + self.destination.width()
+        self.footer.setDirection(QBoxLayout.Direction.BottomToTop if self.width() < needed
+                                 else QBoxLayout.Direction.LeftToRight)
         self._fit_destination()
 
     def choose_input(self):
@@ -185,10 +196,14 @@ class ToolForm(QWidget):
             self._fit_destination()
 
     def _fit_destination(self):
-        caption = str(self.folder) if self.folder else _('Vedľa pôvodného súboru')
+        if not self.folder:
+            return
+        caption = str(self.folder)
         self.destination.setToolTip(_('Zmeniť priečinok') + '\n' + caption)
-        self.destination.setText(self.destination.fontMetrics().elidedText(
-            caption, Qt.TextElideMode.ElideMiddle, max(30, self.destination.width() - 12)))
+        self.folder_label.setToolTip(caption)
+        self.folder_label.setText(self.folder_label.fontMetrics().elidedText(
+            caption, Qt.TextElideMode.ElideMiddle, self.width()))
+        self.folder_label.show()
 
     def job(self):
         paths = self.sources()
@@ -267,8 +282,7 @@ class HomeTools(QWidget):
             QToolButton#pdfTool:hover, QToolButton#pdfTool:focus { background: #f0f5ff; border-color: #6381ab; }
             QToolButton#pdfTool:pressed { background: #e6effc; }
             QPushButton#changeFormat { color: #365f9e; padding: 2px; border: 0; font-size: 12px; }
-            QPushButton#destination { font-size: 12px; color: #365f9e; border: none; padding: 3px; }
-            QPushButton#destination:hover { background: #edf4ff; text-decoration: underline; }
+            QPushButton#destination { padding: 3px; }
             QLineEdit, QComboBox { padding: 5px 8px; }
         ''')
 

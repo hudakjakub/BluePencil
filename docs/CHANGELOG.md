@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.46
+
+- Replace the default save location label with a folder button in Home tools. Show the path only when you choose a different folder.
+
 ## 0.1.45
 
 - Center each tool icon and its label together on Home and in PDF Converter, including in maximized windows.

@@ -10,7 +10,7 @@ OCR uses the languages installed in Windows.
 
 Drop a PDF or picture on **Edit PDF** on the left to open the editor. Each of the six tools on the right opens in one column with its own file picker and settings. For multiple files, drag the list items into order. **Split PDF** opens the page thumbnails as soon as you pick a PDF.
 
-By default Home saves the result beside the first input file. Click the folder name above the action button to change it. Existing files are kept. Once the check mark appears, drag the result to copy it, click **Open folder**, or choose **Another file**. **×** or **Escape** closes the tool.
+By default Home saves the result beside the first input file. Click the folder icon to choose another location. Existing files are kept. Once the check mark appears, drag the result to copy it, click **Open folder**, or choose **Another file**. **×** or **Escape** closes the tool.
 
 Click **×** at the top right of the editor toolbar to go Home. The same button in Split PDF, tool options and the built-in print preview leaves that tool without exporting or printing. Your PDF stays open. **Back to document** or **Escape** on Home returns to the same draft. Tools started from Home ask you to pick a file. Tools started in the editor work on the current document.
 

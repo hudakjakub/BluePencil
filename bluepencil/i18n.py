@@ -18,7 +18,6 @@ EN = {
     'Sem presuňte obrázky JPG alebo PNG.': 'Drop JPG or PNG images here.',
     'Sem presuňte prezentáciu PowerPoint.': 'Drop a PowerPoint presentation here.',
     'Priečinok výstupu': 'Output folder',
-    'Vedľa pôvodného súboru': 'Next to the original file',
     'Zmeniť priečinok': 'Change folder',
     'Otvoriť priečinok': 'Open folder',
     'Potiahnutím skopírujete výsledok.': 'Drag to copy the result.',

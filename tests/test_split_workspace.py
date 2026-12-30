@@ -180,6 +180,9 @@ class SplitWorkspaceTests(unittest.TestCase):
         window = self.window
         panel = window.home_tools
         panel.buttons['split'].click()
+        self.assertEqual(panel.form.destination.text(), '')
+        self.assertFalse(panel.form.destination.icon().isNull())
+        self.assertFalse(panel.form.folder_label.isVisible())
         panel.form.set_files([self.path])
         self.assertIsNotNone(window.split_panel)
         self.app.processEvents()

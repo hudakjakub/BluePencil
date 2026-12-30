@@ -10,7 +10,6 @@
   "Drop JPG or PNG images here.": "Σύρετε εδώ εικόνες JPG ή PNG.",
   "Drop a PowerPoint presentation here.": "Σύρετε εδώ μια παρουσίαση PowerPoint.",
   "Output folder": "Φάκελος εξόδου",
-  "Next to the original file": "Στον φάκελο του αρχικού αρχείου",
   "Change folder": "Αλλαγή φακέλου",
   "Open folder": "Άνοιγμα φακέλου",
   "Drag to copy the result.": "Σύρετε το αποτέλεσμα για να το αντιγράψετε.",
@@ -246,5 +245,5 @@
   "This file could not be made smaller.": "Δεν ήταν δυνατή η περαιτέρω μείωση του μεγέθους του αρχείου.",
   "Remove from list": "Αφαίρεση από τη λίστα",
   "Check the file and try again.": "Ελέγξτε το αρχείο και δοκιμάστε ξανά.",
-  "Save without a password": "Αποθήκευση χωρίς κωδικό πρόσβασης"
+  "Save without a password": "Αποθήκευση χωρίς κωδικό"
 }

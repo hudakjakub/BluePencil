@@ -38,7 +38,7 @@ class _Checkmark(QWidget):
         painter.end()
 
 
-def _result_icon(folder):
+def result_icon(folder):
     pixmap = QPixmap(72, 72)
     pixmap.setDevicePixelRatio(2)
     pixmap.fill(Qt.GlobalColor.transparent)
@@ -110,7 +110,7 @@ class _OutputRow(QFrame):
         self.setToolTip(str(path))
         self.setAccessibleName(_('Uložené do {path}').format(path=path))
         self.setAccessibleDescription(_('Potiahnutím skopírujete výsledok.'))
-        self.icon.setPixmap(_result_icon(path.is_dir()))
+        self.icon.setPixmap(result_icon(path.is_dir()))
         self.location.setText(str(path))
         self.location.setAccessibleName(self.accessibleName())
         self._fit_name()
