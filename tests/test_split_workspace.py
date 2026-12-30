@@ -181,7 +181,7 @@ class SplitWorkspaceTests(unittest.TestCase):
         panel = window.home_tools
         panel.buttons['split'].click()
         panel.form.set_files([self.path])
-        panel.form.submit.click()
+        self.assertIsNotNone(window.split_panel)
         self.app.processEvents()
         self.click(2, cut=True)
         with patch('bluepencil.tool_dialogs.execute', side_effect=lambda editor, job: process(job)), \
@@ -201,7 +201,6 @@ class SplitWorkspaceTests(unittest.TestCase):
         with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(self.path), 'PDF')):
             self.window.run_tool('split')
             self.window.home_tools.form.pick.click()
-            self.window.home_tools.form.submit.click()
         self.app.processEvents()
         panel = self.window.split_panel
         self.assertEqual(panel.grid.count(), 6)

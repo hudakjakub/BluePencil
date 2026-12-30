@@ -96,10 +96,29 @@ class ToolResultTests(unittest.TestCase):
             self.result.open_folder.click()
             self.assertEqual(Path(open_url.call_args.args[0].toLocalFile()), self.folder)
 
+    def test_narrow_result_stacks_controls_without_losing_path_or_drag(self):
+        result = self.result
+        self.finish_fast(self.pdf)
+        for width in (194, 277, 420, 194):
+            with self.subTest(width=width):
+                result.resize(width, 206 if width < 420 else 180)
+                self.app.processEvents()
+                self.assertEqual(result.width(), width)
+                self.assertLessEqual(result.minimumSizeHint().width(), 194)
+                self.assertLessEqual(result.hint.heightForWidth(result.hint.width()), result.hint.height())
+                self.assertTrue(result.rect().contains(result.open_folder.geometry()))
+                self.assertFalse(result.hint.geometry().intersects(result.open_folder.geometry()))
+                self.assertEqual(result.open_folder.y() > result.hint.geometry().bottom(), width < 420)
+                self.assertEqual(result.row.toolTip(), str(self.pdf))
+                result.row.location.selectAll()
+                self.assertEqual(result.row.location.selectedText(), str(self.pdf))
+                self.assertIn('.pdf', result.row.name.text())
+
     def test_drag_exports_one_local_url_copy_only_after_threshold(self):
         for path in (self.pdf, self.folder):
             with self.subTest(path=path), patch('bluepencil.tool_result.QDrag') as drag:
                 self.done.reset_mock()
+                self.result.resize(194 if path.is_file() else 420, 206)
                 self.finish_fast(path)
                 row = self.result.row
                 QTest.mousePress(row, Qt.MouseButton.LeftButton, pos=QPoint(16, 20))

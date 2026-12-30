@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QEasingCurve, QMimeData, QPoint, QRectF, Qt, QTimer, QUrl, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QDrag, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QProgressBar, QPushButton, QSizePolicy,
+    QApplication, QBoxLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QProgressBar, QPushButton, QSizePolicy,
     QVBoxLayout, QWidget,
 )
 
@@ -60,6 +60,21 @@ def _result_icon(folder):
     return pixmap
 
 
+class _Location(QLineEdit):
+    """Keep the original path available to keyboard and mouse selection."""
+
+    def paintEvent(self, event):
+        if self.hasFocus() or self.hasSelectedText() or self.fontMetrics().horizontalAdvance(self.text()) <= self.width():
+            super().paintEvent(event)
+            return
+        painter = QPainter(self)
+        painter.setPen(QColor('#536884'))
+        text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideMiddle, self.width() - 4)
+        painter.drawText(self.rect().adjusted(2, 0, -2, 0),
+                         Qt.AlignmentFlag.AlignLeading | Qt.AlignmentFlag.AlignVCenter, text)
+        painter.end()
+
+
 class _OutputRow(QFrame):
     """Drag the icon or file name. The path remains selectable for copying."""
 
@@ -82,7 +97,7 @@ class _OutputRow(QFrame):
         self.name.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         info.addWidget(self.name)
-        self.location = QLineEdit()
+        self.location = _Location()
         self.location.setObjectName('resultLocation')
         self.location.setReadOnly(True)
         self.location.setCursor(Qt.CursorShape.IBeamCursor)
@@ -102,6 +117,11 @@ class _OutputRow(QFrame):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        compact = self.width() < 280
+        margin = 6 if compact else 12
+        self.layout().setContentsMargins(margin, 8, margin, 8)
+        self.layout().setSpacing(5 if compact else 10)
+        self.layout().activate()
         self._fit_name()
 
     def _fit_name(self):
@@ -165,6 +185,8 @@ class ToolResult(QWidget):
         title.addWidget(self.check)
         self.status = QLabel()
         self.status.setObjectName('resultStatus')
+        self.status.setWordWrap(True)
+        self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.addWidget(self.status)
         title.addStretch()
         layout.addLayout(title)
@@ -174,17 +196,26 @@ class ToolResult(QWidget):
         layout.addWidget(self.progress)
         self.row = _OutputRow()
         layout.addWidget(self.row)
-        footer = QHBoxLayout()
+        self.footer = QHBoxLayout()
         self.hint = QLabel(_('Potiahnutím skopírujete výsledok.'))
         self.hint.setObjectName('dragHint')
         self.hint.setWordWrap(True)
-        footer.addWidget(self.hint, 1)
+        self.hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.footer.addWidget(self.hint, 1)
         self.open_folder = QPushButton(_('Otvoriť priečinok'))
         self.open_folder.clicked.connect(self._open_folder)
-        footer.addWidget(self.open_folder)
-        layout.addLayout(footer)
+        self.footer.addWidget(self.open_folder)
+        layout.addLayout(self.footer)
         layout.addStretch()
         self.reset()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        compact = self.width() < 360
+        self.layout().setSpacing(6 if compact else 10)
+        self.footer.setDirection(QBoxLayout.Direction.TopToBottom if compact else QBoxLayout.Direction.LeftToRight)
+        self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter if compact else
+                               Qt.AlignmentFlag.AlignLeading | Qt.AlignmentFlag.AlignVCenter)
 
     def reset(self):
         self._minimum.stop()

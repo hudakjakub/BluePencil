@@ -6,7 +6,7 @@ from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QImageReader, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPushButton, QProgressBar, QToolButton, QVBoxLayout, QWidget,
+    QListWidget, QListWidgetItem, QPushButton, QProgressBar, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .i18n import _
@@ -130,19 +130,47 @@ def add_tool_actions(editor):
     return actions
 
 
-def _tool_button(key, entry):
-    button = QPushButton(entry.icon(), entry.text())
-    button.setObjectName('pdfTool')
-    button.setProperty('action', key)
-    button.setIconSize(QSize(22, 22))
-    button.setMinimumHeight(52)
-    button.setEnabled(entry.isEnabled())
-    entry.enabledChanged.connect(button.setEnabled)
-    button.setToolTip(entry.toolTip())
-    return button
+CONVERSIONS = {'word': 'Word', 'slides': 'PowerPoint', 'jpg': 'JPG', 'png': 'PNG',
+               'images': 'JPG / PNG', 'presentation': 'PowerPoint'}
 
 
-CONVERSIONS = ('word', 'slides', 'jpg', 'png', 'images', 'presentation')
+class ConversionChoices(QWidget):
+    """Keep the two conversion directions distinct, including in the editor."""
+
+    def __init__(self, actions, choose):
+        super().__init__()
+        self.buttons = {}
+        self.setStyleSheet('''
+            QLabel { color: #52647b; font-size: 12px; font-weight: 600; }
+            QToolButton { background: white; border: 1px solid #d5e0ef; border-radius: 6px;
+                          padding: 2px; font-size: 12px; font-weight: 600; }
+            QToolButton:hover, QToolButton:focus { background: #edf4ff; border-color: #365f9e; }
+            QToolButton:checked { background: #e6effc; border-color: #6381ab; }
+            QToolButton:disabled { color: #8191a7; background: #f5f8fd; }
+        ''')
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(6)
+        for row, title, keys in ((0, _('Z PDF'), ('word', 'slides', 'jpg', 'png')),
+                                 (3, _('Do PDF'), ('images', 'presentation'))):
+            grid.addWidget(QLabel(title), row, 0, 1, 2)
+            for index, key in enumerate(keys):
+                button = QToolButton()
+                button.setObjectName('conversionChoice')
+                button.setProperty('action', key)
+                button.setText(CONVERSIONS[key])
+                button.setIcon(actions[key].icon())
+                button.setIconSize(QSize(22, 22))
+                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+                button.setAccessibleName(actions[key].text())
+                button.setToolTip(actions[key].text())
+                button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+                button.setMinimumHeight(49)
+                button.setEnabled(actions[key].isEnabled())
+                button.clicked.connect(lambda checked=False, action=key: choose(action))
+                grid.addWidget(button, row + 1 + index // 2, index % 2)
+                grid.setColumnStretch(index % 2, 1)
+                self.buttons[key] = button
 
 
 def home_button(row, go_home, dialog=None):
@@ -203,10 +231,6 @@ def choose_conversion(editor):
     dialog.heading.setText(_('Vyberte formát'))
     dialog.submit.setDefault(False)
     dialog.submit.hide()
-    choices = dialog.add(QWidget())
-    grid = QGridLayout(choices)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(10)
     selected = None
 
     def choose(key):
@@ -215,13 +239,8 @@ def choose_conversion(editor):
         dialog.accept()
 
     actions = dict(zip(TOOLS, editor.tool_actions, strict=True))
-    for index, key in enumerate(CONVERSIONS):
-        button = _tool_button(key, actions[key])
-        button.clicked.connect(lambda checked=False, action=key: choose(action))
-        grid.addWidget(button, index // 2, index % 2)
-        grid.setColumnStretch(index % 2, 1)
-        if index == 0:
-            button.setFocus()
+    choices = dialog.add(ConversionChoices(actions, choose))
+    choices.buttons['word'].setFocus()
     return selected if dialog.exec() else None
 
 
@@ -276,6 +295,8 @@ def file_list(dialog, action, pattern, *, compact=False):
     controls = QWidget()
     row = QHBoxLayout(controls)
     row.setContentsMargins(0, 0, 0, 0)
+    if compact:
+        row.setSpacing(5)
     for name, tip, callback in (
         (_('Pridať súbory'), '', add_more),
         ('↑', _('Presunúť stranu vyššie'), lambda: move(-1)),
@@ -283,13 +304,20 @@ def file_list(dialog, action, pattern, *, compact=False):
         ('×', _('Odstrániť zo zoznamu'), lambda: files.takeItem(files.currentRow())),
     ):
         button = QPushButton(name)
+        if compact:
+            if not tip:
+                tip = name
+                button.setText('+')
+            button.setMinimumHeight(27)
+            button.setStyleSheet('padding: 2px; font-size: 16px;')
         button.setAutoDefault(False)
         button.clicked.connect(callback)
         if tip:
             button.setToolTip(tip)
             button.setAccessibleName(tip)
         row.addWidget(button)
-    row.addStretch()
+    if not compact:
+        row.addStretch()
     dialog.add(controls)
     minimum = 1 if images else 2
     dialog.submit.setToolTip(_('Na konverziu vyberte obrázok JPG alebo PNG.') if images else _('Vyberte aspoň dva súbory PDF.'))
@@ -340,7 +368,8 @@ def tool_settings(dialog, action):
             return field
         password = password_field(_('Nové heslo') if lock else _('Zadajte heslo k PDF'))
         confirm = password_field(_('Zopakujte heslo')) if lock else None
-        warning = dialog.add(QLabel())
+        warning = dialog.add(QLabel(wordWrap=True))
+        warning.setStyleSheet('color: #b42318; font-size: 12px;')
         def check():
             text = password.text()
             error = ''

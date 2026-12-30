@@ -8,9 +8,9 @@ OCR uses the languages installed in Windows.
 
 ## Home
 
-Drop a PDF or picture on **Edit PDF** on the left to open the editor. To convert or process files directly, choose a tool on the right. It expands to show its own drop area, file picker and settings. For multiple files, drag the list items into order. **Split PDF** opens the page thumbnails for choosing cuts.
+Drop a PDF or picture on **Edit PDF** on the left to open the editor. Each of the six tools on the right opens in one column with its own file picker and settings. For multiple files, drag the list items into order. **Split PDF** opens the page thumbnails as soon as you pick a PDF.
 
-The button beside the action lets you change the output folder. By default Home saves the result beside the first input file. Existing files are kept. Once the check mark appears, drag the result to copy it, click **Open folder**, or choose **Another file**. **×** or **Escape** closes the tool.
+By default Home saves the result beside the first input file. Click the folder name above the action button to change it. Existing files are kept. Once the check mark appears, drag the result to copy it, click **Open folder**, or choose **Another file**. **×** or **Escape** closes the tool.
 
 Click **×** at the top right of the editor toolbar to go Home. The same button in Split PDF, tool options and the built-in print preview leaves that tool without exporting or printing. Your PDF stays open. **Back to document** or **Escape** on Home returns to the same draft. Tools started from Home ask you to pick a file. Tools started in the editor work on the current document.
 
@@ -38,10 +38,10 @@ Other shortcuts: **Ctrl+O** opens a file, **Ctrl+Z** undoes, **Ctrl+Y** or **Ctr
 
 ## PDF tools
 
-Pick a tool on the welcome screen or click the Blue Pencil icon at the top left. In the editor, tools use the current pages, including unsaved edits. Unavailable tools appear grey. Split requires at least two pages. Unlock works on the protected original. Choose PowerPoint to PDF from the welcome screen. Outputs always use new names.
+Pick a tool on Home or use the menu at the top left of the editor. In the editor, tools use the current pages, including unsaved edits. Unavailable tools appear grey. Split requires at least two pages. Unlock works on the protected original. Outputs always use new names.
 
-- **PDF Converter** brings together the Word, PowerPoint, JPG and PNG tools. All conversions run locally.
-- **JPG to PDF** on Home accepts JPG, JPEG and PNG files. Drag the thumbnails into order or use the arrows. Each picture becomes one page.
+- In **PDF Converter**, choose **From PDF** to export to Word, PowerPoint, JPG or PNG. On Home, choose **To PDF** to turn pictures or a PowerPoint presentation into a PDF. All conversions run locally.
+- **JPG to PDF** accepts JPG, JPEG and PNG files. Drag the thumbnails into order or use the arrows. Each picture becomes one page.
 - **PDF to JPG** and **PDF to PNG** export numbered images into a new folder. Choose 96, 150 or 300 dpi. Large pages are scaled down to stay within 24 megapixels and 10,000 pixels per side.
 - **Merge PDFs** lets you drag files into order or move them with the arrow buttons.
 - **Split PDF** shows every page of the open document. Click the scissors after a page to start a new file, or click again to remove that cut. Click a page to leave it out or bring it back. Each thumbnail shows its output file number. **Save each page separately** adds every cut and **Reset** starts over. With the grid focused, use the arrow keys to navigate, Space to toggle a cut and Enter to toggle a page. You can also edit **Page ranges** directly. For example, `1–3, 5` creates two PDFs. Repeated or out-of-order ranges can be edited in the field. Choose **Split PDF** and a destination for the new folder, or press Escape to cancel.

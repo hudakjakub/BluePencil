@@ -12,7 +12,7 @@ import pymupdf
 from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt, QTimer
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QLineEdit, QMessageBox, QPushButton
+from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QToolButton
 
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
@@ -191,7 +191,6 @@ class EditorTests(unittest.TestCase):
         with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(self.source), 'PDF')):
             window.run_tool('split')
             window.home_tools.form.pick.click()
-            window.home_tools.form.submit.click()
         self.assertEqual(window.split_panel.grid.count(), 2)
         window.split_panel.cancel.click()
         self.assertTrue(window.empty.isVisible())
@@ -876,7 +875,7 @@ class EditorTests(unittest.TestCase):
         w.duplicate_page()
         (self.root / 'invoice_jpg').mkdir()
         def choose(dialog):
-            buttons = {b.property('action'): b for b in dialog.findChildren(QPushButton, 'pdfTool')}
+            buttons = {b.property('action'): b for b in dialog.findChildren(QToolButton, 'conversionChoice')}
             if buttons:
                 self.assertEqual({key for key, b in buttons.items() if b.isEnabled()},
                                  {'word', 'slides', 'jpg', 'png'})
@@ -929,12 +928,16 @@ class EditorTests(unittest.TestCase):
         w.show_home()
         panel = w.home_tools
         panel.buttons['converter'].click()
+        self.assertIsNone(panel.form)
+        choices = panel.choices.buttons
+        self.assertEqual(set(choices), {'word', 'slides', 'jpg', 'png', 'images', 'presentation'})
+        choices['word'].click()
         panel.form.set_files([self.source])
         self.assertEqual(panel.form.job().target, self.root / 'invoice.docx')
         (self.root / 'invoice_jpg').mkdir()
         (self.root / 'invoice_jpg_2').mkdir()
-        formats = panel.form.findChild(QComboBox, 'conversionFormat')
-        formats.activated.emit(formats.findData('jpg'))
+        panel.change.click()
+        choices['jpg'].click()
         self.assertEqual(panel.form.job().target, self.root / 'invoice_jpg_3')
         self.assertEqual(panel.form.job().dpi, 150)
         destination = self.root / 'export'
@@ -942,12 +945,30 @@ class EditorTests(unittest.TestCase):
         with patch.object(QFileDialog, 'getExistingDirectory', return_value=str(destination)):
             panel.form.destination.click()
         self.assertEqual(panel.form.job().target, destination / 'invoice_jpg')
-        formats = panel.form.findChild(QComboBox, 'conversionFormat')
-        formats.activated.emit(formats.findData('presentation'))
+        panel.change.click()
+        choices['presentation'].click()
         self.assertFalse(panel.form.submit.isEnabled())
         self.assertEqual(panel.form.sources(), [])
         panel.back.click()
-        self.assertTrue(panel.grid.isVisible())
+        self.assertTrue(all(b.isVisible() for b in panel.buttons.values()))
+
+    def test_home_shows_only_six_tools_and_expands_one_column(self):
+        w = self.window
+        w.show_home()
+        self.assertFalse(w.empty.findChild(QLabel, 'homeBrand'))
+        self.assertIn(w.check_updates_action, w.home_menu.actions())
+        self.assertTrue(set(w.home_menu.actions()).isdisjoint(w.tool_actions))
+        panel = w.home_tools
+        self.assertEqual(set(panel.buttons), {'merge', 'split', 'compress', 'converter', 'lock', 'unlock'})
+        for key in ('merge', 'converter', 'lock'):
+            panel.buttons[key].click()
+            self.app.processEvents()
+            self.assertTrue(panel.detail.isVisible())
+            self.assertLessEqual(panel.detail.width(), panel.width() // 2)
+            self.assertEqual(sum(b.isVisible() for b in panel.buttons.values()), 3)
+            self.assertFalse(panel.buttons[key].isVisible())
+        panel.back.click()
+        self.assertTrue(all(b.isVisible() for b in panel.buttons.values()))
 
     def test_home_lock_requires_matching_passwords_and_recovers_on_failure(self):
         w = self.window
@@ -977,12 +998,12 @@ class EditorTests(unittest.TestCase):
     def test_welcome_tools_can_pick_inputs_and_pause_while_processing(self):
         window = Editor()
         self.addCleanup(window.close)
-        buttons = window.empty.findChildren(QPushButton, 'pdfTool')
-        self.assertEqual(len(buttons), len(TOOLS))
+        buttons = list(window.home_tools.buttons.values())
+        self.assertEqual(len(buttons), 6)
         self.assertTrue(all(action.isEnabled() for action in window.tool_actions))
         self.assertTrue(all(button.isEnabled() for button in buttons))
         with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')) as choose:
-            for key in ('presentation', 'unlock'):
+            for key in ('split', 'unlock'):
                 next(button for button in buttons if button.text() == _(TOOLS[key])).click()
                 self.assertEqual(window.home_tools.form.action, key)
                 self.assertEqual(choose.call_count, int(key == 'unlock'))

@@ -27,7 +27,7 @@ from bluepencil.split_view import SplitPanel
 from bluepencil.recent import RecentFiles
 from bluepencil.fonts import available_families, resolve_font
 from bluepencil.transitions import prepare_transition
-from bluepencil.home_tools import HomeTools
+from bluepencil.home_tools import DropZone, HomeTools
 from bluepencil.windows_ocr import recognize
 from bluepencil.app_info import APP_NAME, VERSION, PROJECT_URL
 from bluepencil.i18n import _, configure_language
@@ -772,21 +772,6 @@ class AppendPdfCard(QWidget):
         self.button.move(margin, margin)
 
 
-class EditDropZone(QWidget):
-    def paintEvent(self, event):
-        active = self.property('dragActive')
-        pen = QPen(QColor('#365f9e' if active else '#93abc9'), 1.5)
-        pen.setCapStyle(Qt.PenCapStyle.FlatCap)
-        pen.setDashPattern([4, 3])
-        # Keep the entire stroke inside the widget even at fractional display scales.
-        bounds = QRectF(self.rect()).adjusted(1.25, 1.25, -1.25, -1.25)
-        with QPainter(self) as painter:
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setBrush(QColor('#edf4ff' if active else '#f5f8fd'))
-            painter.setPen(pen)
-            painter.drawRoundedRect(bounds, 8, 8)
-
-
 class ToolbarButton(QToolButton):
     def __init__(self):
         super().__init__()
@@ -928,10 +913,11 @@ class Editor(QMainWindow):
         if self.on_home and self.empty.isVisible():
             panel = self.home_tools
             point = panel.mapFromGlobal(watched.mapToGlobal(event.position().toPoint()))
-            if panel.form and panel.form.isVisible() and panel.rect().contains(point):
+            if panel.rect().contains(point):
                 paths = [Path(url.toLocalFile()) for url in urls if url.isLocalFile()]
                 form = panel.form
-                if (self._busy() or len(paths) != len(urls) or not form.accepts(paths)
+                if (self._busy() or not form or not form.isVisible() or not panel.detail.geometry().contains(point)
+                        or len(paths) != len(urls) or not form.accepts(paths)
                         or not event.possibleActions() & Qt.DropAction.CopyAction):
                     self._set_drop_active(False)
                     event.ignore()
@@ -940,7 +926,7 @@ class Editor(QMainWindow):
                 event.setDropAction(Qt.DropAction.CopyAction)
                 event.accept()
                 if event.type() == QEvent.Type.Drop:
-                    form.set_files(paths)
+                    QTimer.singleShot(0, lambda: form.set_files(paths) if panel.form is form else None)
                 return True
             if event.source() is panel.result.row:
                 event.ignore()
@@ -1013,11 +999,14 @@ class Editor(QMainWindow):
         self.app_menu = QMenu(self)
         self.tool_actions = tool_dialogs.add_tool_actions(self)
         self.app_menu.addSeparator()
-        self.app_menu.addAction(_('O aplikácii…'), self.show_about)
-        self.app_menu.addAction(_('Spracovanie dokumentov a súkromie…'),
-                                lambda: QDesktopServices.openUrl(QUrl(f'{PROJECT_URL}/blob/main/docs/privacy.md')))
-        self.check_updates_action = self.app_menu.addAction(_('Skontrolovať aktualizácie…'), self.check_updates)
-        self.auto_update_action = self.app_menu.addAction(_('Automatická kontrola aktualizácií'))
+        self.home_menu = QMenu(self)
+        self.home_menu.addAction(_('O aplikácii…'), self.show_about)
+        self.home_menu.addAction(_('Spracovanie dokumentov a súkromie…'),
+                                 lambda: QDesktopServices.openUrl(QUrl(f'{PROJECT_URL}/blob/main/docs/privacy.md')))
+        self.check_updates_action = self.home_menu.addAction(_('Skontrolovať aktualizácie…'), self.check_updates)
+        self.auto_update_action = self.home_menu.addAction(_('Automatická kontrola aktualizácií'))
+        for action in self.home_menu.actions():
+            self.app_menu.addAction(action)
         self.auto_update_action.setCheckable(True)
         self.auto_update_action.setChecked(self.settings.value('updates/automatic', True, type=bool))
         self.auto_update_action.setEnabled(bool(getattr(sys, 'frozen', False)))
@@ -1269,17 +1258,11 @@ class Editor(QMainWindow):
         header.setFixedHeight(52)
         top = QHBoxLayout(header)
         top.setContentsMargins(12, 6, 18, 6)
-        menu_button = ToolbarButton()
-        menu_button.setIcon(brand.icon())
-        menu_button.setIconSize(QSize(28, 28))
-        menu_button.setMenu(self.app_menu)
-        menu_button.setAccessibleName(brand.accessibleName())
-        menu_button.setToolTip(brand.toolTip())
+        menu_button = self._tool_button(brand.accessibleName(), 'menu', None, top)
+        menu_button.setFixedSize(34, 34)
+        menu_button.setIconSize(QSize(21, 21))
+        menu_button.setMenu(self.home_menu)
         menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        top.addWidget(menu_button)
-        app_title = QLabel(APP_NAME)
-        app_title.setObjectName('homeBrand')
-        top.addWidget(app_title)
         top.addStretch()
         self.active_filename = QLabel(textFormat=Qt.TextFormat.PlainText)
         self.active_filename.setObjectName('filename')
@@ -1306,7 +1289,7 @@ class Editor(QMainWindow):
         workspace = QHBoxLayout()
         workspace.setSpacing(24)
         empty_layout.addLayout(workspace, 36)
-        drop_zone = EditDropZone()
+        drop_zone = DropZone()
         self.drop_zone = drop_zone
         drop_zone.setObjectName('dropZone')
         self.drop_effect = QGraphicsDropShadowEffect(drop_zone)
@@ -1405,7 +1388,10 @@ class Editor(QMainWindow):
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(QPen(QColor('#263449'), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        if symbol in ('undo', 'redo'):
+        if symbol == 'menu':
+            for y in (6, 12, 18):
+                painter.drawLine(3, y, 21, y)
+        elif symbol in ('undo', 'redo'):
             if symbol == 'redo':
                 painter.translate(24, 0)
                 painter.scale(-1, 1)
@@ -3262,7 +3248,6 @@ QAbstractScrollArea::corner { background: #f0f4fa; border: none; }
 QSplitter::handle { background: #dbe4f1; width: 1px; }
 QStatusBar { background: #f8fafd; border-top: 1px solid #dbe4f1; color: #52647b; padding: 5px 12px; }
 #homeHeader { background: #f0f4fa; border-bottom: 1px solid #d5e0ef; }
-#homeBrand { font-size: 17px; font-weight: 600; }
 #headline { font-size: 24px; font-weight: 600; }
 #subtitle { font-size: 14px; color: #52647b; }
 QMessageBox { background: #ffffff; }

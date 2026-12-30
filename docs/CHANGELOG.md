@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.43
+
+- Keep the app name in the window title and simplify the Home menu.
+- Show six tools on Home. Opening one leaves the other column available. Group conversions under From PDF and To PDF.
+- Open the page thumbnails as soon as you choose a file in Split PDF.
+
 ## 0.1.42
 
 - Keep the dashed border around Edit PDF visible on all four sides at fractional Windows display scales, including while dragging a file.
