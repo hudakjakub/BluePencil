@@ -957,10 +957,10 @@ class Editor(QMainWindow):
         brand.setIconSize(QSize(22, 22))
         brand.setFixedSize(32, 32)
         brand.setAutoRaise(True)
-        brand.setToolTip(f'{APP_NAME} {VERSION}')
+        brand.setToolTip(_('Ponuka aplikácie {name}').format(name=APP_NAME))
         brand.setAccessibleName(_('Ponuka aplikácie {name}').format(name=APP_NAME))
         self.app_menu = QMenu(self)
-        self.searchable_action = self.app_menu.addAction(_('Uložiť ako prehľadávateľné PDF…'), lambda: self.save_copy(searchable=True))
+        self.tool_actions = tool_dialogs.add_tool_actions(self)
         self.app_menu.addSeparator()
         self.app_menu.addAction(_('O aplikácii…'), self.show_about)
         self.app_menu.addAction(_('Spracovanie dokumentov a súkromie…'),
@@ -989,7 +989,8 @@ class Editor(QMainWindow):
         self.save_button.setFixedWidth(43)
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         save_menu = QMenu(self.save_button)
-        save_menu.addAction(self.searchable_action)
+        save_menu.addAction(_('Uložiť PDF'), lambda: self.save_copy())
+        self.searchable_action = save_menu.addAction(_('Uložiť ako prehľadávateľné PDF…'), lambda: self.save_copy(searchable=True))
         self.save_button.setMenu(save_menu)
         self.print_button = self._tool_button(_('Tlačiť (Ctrl+P)'), 'print', self.print_document, row)
         self.find_button = self._tool_button(_('Hľadať v dokumente') + ' (Ctrl+F)', 'find', self._open_find, row)
@@ -1229,11 +1230,7 @@ class Editor(QMainWindow):
         empty_button.clicked.connect(self.open_file)
         zone_layout.addWidget(empty_button, alignment=Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(drop_zone, alignment=Qt.AlignmentFlag.AlignCenter)
-        self.tools_menu = tool_dialogs.build_tools(self, empty_layout)
-        self.app_menu.insertMenu(self.searchable_action, self.tools_menu)
-        self.tools_button = self._tool_button(_('Nástroje PDF'), 'tools', None, bar)
-        self.tools_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.tools_button.setMenu(self.tools_menu)
+        tool_dialogs.build_tool_grid(self.tool_actions, empty_layout)
         empty_layout.addStretch()
         layout.addWidget(self.empty, 1)
         self.splitter.hide()
@@ -1298,10 +1295,6 @@ class Editor(QMainWindow):
             painter.drawLine(5, 12, 19, 12)
             if symbol == 'plus':
                 painter.drawLine(12, 5, 12, 19)
-        elif symbol == 'tools':
-            for x in (3, 14):
-                for y in (3, 14):
-                    painter.drawRoundedRect(QRectF(x, y, 7, 7), 1.5, 1.5)
         elif symbol == 'find':
             painter.drawEllipse(QRectF(3, 3, 13, 13))
             painter.drawLine(14, 14, 21, 21)
@@ -1436,7 +1429,8 @@ class Editor(QMainWindow):
         editable = ready and has_editable_selection
         self._set_editor_open(has_editable_selection)
         self.open_button.setEnabled(not self._busy())
-        self.tools_button.setEnabled(not self._busy())
+        for action in self.tool_actions:
+            action.setEnabled(not self._busy())
         for widget in (self.save_button, self.print_button, self.find_button, self.region_button, self.cover_button, self.minus_button, self.fit_button, self.plus_button, self.view):
             widget.setEnabled(has_pages)
         self.undo_button.setEnabled(ready and self.pdf.can_undo)

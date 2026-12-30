@@ -18,7 +18,7 @@ The left sidebar shows page thumbnails. Click a thumbnail to navigate, or use **
 
 Use **Ctrl+F** to find text across the document. Press **Enter** or **F3** for the next match, **Shift+F3** for the previous match, and **Escape** to close search. The app can also save a searchable PDF with an invisible text layer for scanned pages.
 
-Save with **Ctrl+S** or **Ctrl+Shift+S**. You may save a copy or confirm replacing the original PDF. If the original has changed on disk, save a copy or reopen it.
+Save with **Ctrl+S** or **Ctrl+Shift+S**. The arrow beside **Save** lets you choose **Save PDF** or **Save as searchable PDF**. You may save a copy or confirm replacing the original PDF. If the original has changed on disk, save a copy or reopen it.
 
 Print with the printer button or **Ctrl+P**. The system print dialog offers a preview and printer settings when the system print component is available; otherwise, the app uses a separate preview and standard print dialog.
 
@@ -26,7 +26,7 @@ Other shortcuts: **Ctrl+O** opens a file, **Ctrl+Z** undoes, **Ctrl+Y** or **Ctr
 
 ## PDF tools
 
-Pick a tool on the welcome screen, or open the four-square menu at the right end of the toolbar. When a document is open, the tools use the current pages, including unsaved edits. Unlock and PowerPoint to PDF ask for a separate file. Outputs always use new names.
+Pick a tool on the welcome screen or click the Blue Pencil icon at the top left. When a document is open, the tools use the current pages, including unsaved edits. Unlock and PowerPoint to PDF ask for a separate file. Outputs always use new names.
 
 - **Merge PDFs** lets you drag files into order or move them with the arrow buttons.
 - **Split PDF** creates a folder with one file per page. Clear the checkbox and enter ranges such as `1–3, 5` for two files containing pages 1 through 3 and page 5.

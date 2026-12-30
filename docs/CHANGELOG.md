@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.31
+
+- Open all eight PDF tools directly from the top-left application menu. Remove the extra button beside zoom.
+- Choose between a regular PDF and a searchable PDF from the Save arrow.
+
 ## 0.1.30
 
 - Keep the working Word template in the Store package and omit its redundant unpacked copy, which prevented MSIX creation.

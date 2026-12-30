@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
+from bluepencil.tool_dialogs import TOOLS
 
 
 class EditorTests(unittest.TestCase):
@@ -567,15 +568,53 @@ class EditorTests(unittest.TestCase):
         self.assertTrue(window.apply_change())
         self.assertIn('Edited', window.pdf.document[0].get_text())
 
+    def test_pdf_tools_are_direct_actions_in_the_application_menu(self):
+        window = self.window
+        self.assertFalse(hasattr(window, 'tools_button'))
+        actions = window.app_menu.actions()
+        with patch.object(window, 'run_tool') as run:
+            for entry, (key, label) in zip(actions[:len(TOOLS)], TOOLS.items(), strict=True):
+                self.assertEqual(entry.text(), _(label))
+                self.assertIsNone(entry.menu())
+                entry.trigger()
+                run.assert_called_once_with(key)
+                run.reset_mock()
+        self.assertTrue(actions[len(TOOLS)].isSeparator())
+        self.assertNotIn(window.searchable_action, actions)
+
+    def test_save_menu_offers_plain_and_searchable_pdf(self):
+        window = self.window
+        plain, searchable = window.save_button.menu().actions()
+        self.assertEqual(plain.text(), _('Uložiť PDF'))
+        self.assertEqual(searchable.text(), _('Uložiť ako prehľadávateľné PDF…'))
+        with patch.object(window, 'save_copy') as save:
+            plain.trigger()
+            save.assert_called_once_with()
+            save.reset_mock()
+            searchable.trigger()
+            save.assert_called_once_with(searchable=True)
+
+    def test_open_undo_and_redo_shortcuts_in_document(self):
+        window = self.window
+        ctrl = Qt.KeyboardModifier.ControlModifier
+        window.view.setFocus()
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')) as dialog:
+            QTest.keyClick(window.view, Qt.Key.Key_O, ctrl)
+            dialog.assert_called_once()
+        window.duplicate_page()
+        self.assertEqual(window.pdf.page_count, 3)
+        QTest.keyClick(window.view, Qt.Key.Key_Z, ctrl)
+        self.assertEqual(window.pdf.page_count, 2)
+        QTest.keyClick(window.view, Qt.Key.Key_Y, ctrl)
+        self.assertEqual(window.pdf.page_count, 3)
+
     def test_tools_can_export_unsaved_pages_without_changing_original(self):
         window = self.window
-        self.assertTrue(hasattr(window, 'tools_menu'))
-        self.assertEqual(len([a for a in window.tools_menu.actions() if not a.isSeparator()]), 8)
         original = self.source.read_bytes()
         window.duplicate_page()
         target = self.root / 'out.docx'
         with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'DOCX')):
-            window.tools_menu.actions()[3].trigger()
+            next(a for a in window.app_menu.actions() if a.text() == _(TOOLS['word'])).trigger()
         self.assertTrue(target.exists())
         from docx import Document
         self.assertEqual(sum('INVOICE' in p.text for p in Document(target).paragraphs), 2)

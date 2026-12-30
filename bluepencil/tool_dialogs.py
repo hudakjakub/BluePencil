@@ -6,7 +6,7 @@ from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QMenu, QPushButton, QProgressBar, QVBoxLayout, QWidget,
+    QListWidget, QListWidgetItem, QPushButton, QProgressBar, QVBoxLayout, QWidget,
 )
 
 from .i18n import _
@@ -78,33 +78,35 @@ def tool_icon(action):
     return QIcon(icon)
 
 
-def build_tools(editor, empty_layout):
-    menu = QMenu(_('Nástroje PDF'), editor)
+def add_tool_actions(editor):
+    actions = []
+    for action, label in TOOLS.items():
+        entry = editor.app_menu.addAction(tool_icon(action), _(label))
+        entry.triggered.connect(lambda checked=False, key=action: editor.run_tool(key))
+        entry.setToolTip(_(HINTS[action]) if action in HINTS else '')
+        actions.append(entry)
+    editor.app_menu.setToolTipsVisible(True)
+    return actions
+
+
+def build_tool_grid(actions, empty_layout):
     grid = QGridLayout()
     grid.setSpacing(10)
-    for index, (action, label) in enumerate(TOOLS.items()):
-        title = _(label)
-        icon = tool_icon(action)
-        entry = menu.addAction(icon, title)
-        entry.triggered.connect(lambda checked=False, key=action: editor.run_tool(key))
-        button = QPushButton(title)
+    for index, entry in enumerate(actions):
+        button = QPushButton(entry.text())
         button.setObjectName('pdfTool')
-        button.setIcon(icon)
+        button.setIcon(entry.icon())
         button.setIconSize(QSize(22, 22))
         button.setMinimumHeight(52)
         button.clicked.connect(entry.trigger)
-        if action in HINTS:
-            entry.setToolTip(_(HINTS[action]))
-            button.setToolTip(entry.toolTip())
+        button.setToolTip(entry.toolTip())
         grid.addWidget(button, index // 4, index % 4)
         grid.setColumnStretch(index % 4, 1)
-    menu.setToolTipsVisible(True)
     block = QWidget()
     block.setMaximumWidth(900)
     block.setLayout(grid)
     empty_layout.addSpacing(15)
     empty_layout.addWidget(block, alignment=Qt.AlignmentFlag.AlignHCenter)
-    return menu
 
 
 class Options(QDialog):
