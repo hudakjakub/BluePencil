@@ -6,6 +6,8 @@ Blue Pencil edits documents on your PC. It does not upload documents, collect an
 
 Blue Pencil reads the files you select. It saves results where you choose. You can replace an original PDF only after confirming that choice. File tools write new files. An unlocked PDF has no password protection. Blue Pencil does not save your PDF passwords in its settings.
 
+Home remembers up to ten recently saved PDF paths in your local app settings. It reads the modification dates from the files. It skips network shares. Use **×** beside a file or **Clear list** to remove paths from the history without deleting the PDFs.
+
 Text recognition uses the language packs installed in Windows. Editing, recognition, conversion and printing can create temporary local files. The app removes its temporary files when the operation finishes normally. A crash or interrupted operation can leave files behind.
 
 Converting a presentation to PDF opens a temporary copy in your installed PowerPoint or LibreOffice. Printing sends the document to your selected printer through Windows. Those programs, printer services and any cloud-synced folders you use have their own settings and privacy policies.
