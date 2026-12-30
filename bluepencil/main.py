@@ -991,7 +991,6 @@ class Editor(QMainWindow):
         brand.setMenu(self.app_menu)
         brand.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         row.addWidget(brand)
-        self.home_button = self._tool_button(_('Domov'), 'home', self.show_home, row)
         self.file_label = QLabel()
         self.file_label.setObjectName('filename')
         self.file_label.setMinimumWidth(80)
@@ -1053,6 +1052,11 @@ class Editor(QMainWindow):
         bar.addWidget(self.zoom_label)
         self.plus_button = self._tool_button(_('Priblížiť (Ctrl++ alebo Ctrl+=)'), 'plus', lambda: self.view.zoom(1.25), bar)
         self.fit_button = self._tool_button(_('Na šírku (Ctrl+0)'), 'fit', lambda: self.view.fit_width(), bar)
+        if self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+            self.home_button = tool_dialogs.home_button(row, self.show_home)
+        else:
+            self._toolbar_separator(bar)
+            self.home_button = tool_dialogs.home_button(bar, self.show_home)
         toolbar_layout.addLayout(bar, 0, 2, Qt.AlignmentFlag.AlignRight)
         side_width = max(row.minimumSize().width(), bar.minimumSize().width())
         toolbar_layout.setColumnMinimumWidth(0, side_width)
@@ -1338,16 +1342,7 @@ class Editor(QMainWindow):
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(QPen(QColor('#263449'), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        if symbol == 'home':
-            path = QPainterPath()
-            path.moveTo(2, 11)
-            path.lineTo(12, 3)
-            path.lineTo(22, 11)
-            path.moveTo(5, 9)
-            for x, y in ((5, 21), (10, 21), (10, 14), (14, 14), (14, 21), (19, 21), (19, 9)):
-                path.lineTo(x, y)
-            painter.drawPath(path)
-        elif symbol in ('undo', 'redo'):
+        if symbol in ('undo', 'redo'):
             if symbol == 'redo':
                 painter.translate(24, 0)
                 painter.scale(-1, 1)
@@ -1678,6 +1673,10 @@ class Editor(QMainWindow):
         controls.addWidget(counter)
         controls.addWidget(next_page)
         controls.addStretch()
+        dialog.home_button = tool_dialogs.home_button(controls, self.show_home, dialog)
+        layout.insertLayout(0, controls)
+        controls = QHBoxLayout()
+        controls.addStretch()
         cancel = QPushButton(_('Zrušiť'))
         cancel.clicked.connect(dialog.reject)
         proceed = QPushButton(_('Tlačiť…'))
@@ -1831,6 +1830,7 @@ class Editor(QMainWindow):
             raise
         self.split_panel = panel
         panel.cancelled.connect(self._close_split)
+        panel.home_requested.connect(lambda: self._close_split(to_home=True))
         panel.requested.connect(self._export_split)
         self._close_find()
         self.toolbar.hide()
@@ -1843,7 +1843,7 @@ class Editor(QMainWindow):
         self.statusBar().clearMessage()
         self._update_actions()
 
-    def _close_split(self):
+    def _close_split(self, *, to_home=False):
         panel = self.split_panel
         if panel is None or self._running_tool:
             return
@@ -1852,6 +1852,9 @@ class Editor(QMainWindow):
         if panel.grid.pdf is not self.pdf:
             panel.grid.pdf.close()
         panel.deleteLater()
+        if to_home and not self.on_home:
+            self.show_home()
+            return
         if self.on_home:
             self.empty.show()
         else:
@@ -3111,6 +3114,9 @@ QToolButton:hover, QToolButton:focus { border-color: #365f9e; background: #edf4f
 QToolButton:checked { border-color: #365f9e; background: #dce8fb; }
 QToolButton:disabled { border-color: transparent; background: transparent; }
 QToolButton::menu-indicator { image: none; }
+QToolButton#closeToHome, #tools QToolButton#closeToHome { padding: 0 0 5px 0; font-size: 23px; border-radius: 5px; }
+QToolButton#closeToHome:hover, QToolButton#closeToHome:focus { background: #dce8fb; color: #244674; }
+QToolButton#closeToHome:pressed { background: #c7dbf8; }
 QTextEdit, QLineEdit, QComboBox { background: #ffffff; border: 1px solid #c8d4e5; border-radius: 5px; padding: 8px; selection-background-color: #c7dbf8; }
 QLineEdit:focus { border-color: #365f9e; }
 QComboBox#fontSize { padding: 2px 6px; }

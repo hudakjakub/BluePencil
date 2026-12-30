@@ -103,12 +103,13 @@ class PrintingTests(unittest.TestCase):
                                       for y in range(0, image.height(), 10) for x in range(0, image.width(), 10))
             dialog.findChild(QPushButton, 'previewNext').click()
             observed['next'] = preview.currentPage()
-            dialog.reject()
+            dialog.home_button.click()
         QTimer.singleShot(250, inspect)
         printer = QPrinter()
         printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
         printer.setOutputFileName(str(self.root / 'preview.pdf'))
         self.assertFalse(self.window._show_print_preview(printer))
+        self.assertTrue(self.window.empty.isVisible())
         self.assertEqual(observed, {'pages': 3, 'current': 1, 'has_red': True, 'next': 2})
 
     def test_print_current_page_applies_pending_edit(self):

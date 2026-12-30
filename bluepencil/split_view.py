@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 
 from .i18n import _
 from .pdf_tools import ToolError, page_ranges
+from .tool_dialogs import home_button
 
 
 # The number identifies the output even after the colors repeat.
@@ -210,6 +211,7 @@ class SplitPanel(QWidget):
     """Keep cut positions and excluded pages separate from the source PDF."""
     cancelled = Signal()
     requested = Signal()
+    home_requested = Signal()
 
     def __init__(self, pdf, icons):
         super().__init__()
@@ -241,6 +243,7 @@ class SplitPanel(QWidget):
         self.separate = QPushButton(_('Každú stranu uložiť zvlášť'))
         header.addWidget(self.reset)
         header.addWidget(self.separate)
+        self.home_button = home_button(header, self.home_requested.emit)
         body.addLayout(header)
         self.hint = QLabel(_(HINT))
         self.hint.setObjectName('muted')

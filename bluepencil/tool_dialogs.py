@@ -5,8 +5,8 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPushButton, QProgressBar, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem, QPushButton, QProgressBar, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .i18n import _
@@ -132,6 +132,25 @@ def build_tool_grid(actions, empty_layout):
     empty_layout.addWidget(block)
 
 
+def home_button(row, go_home, dialog=None):
+    """Keep the Home cross at the physical right edge, including in mirrored layouts."""
+    button = QToolButton()
+    button.setText('×')
+    button.setObjectName('closeToHome')
+    button.setToolTip(_('Domov'))
+    button.setAccessibleName(_('Domov'))
+    button.setFixedSize(32, 32)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    if dialog is not None:
+        button.clicked.connect(dialog.reject)
+    button.clicked.connect(go_home)
+    if QApplication.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+        row.insertWidget(0, button)
+    else:
+        row.addWidget(button)
+    return button
+
+
 class Options(QDialog):
     def __init__(self, parent, action):
         super().__init__(parent)
@@ -141,6 +160,11 @@ class Options(QDialog):
         self.body = QVBoxLayout(self)
         self.body.setContentsMargins(22, 20, 22, 18)
         self.body.setSpacing(12)
+        header = QHBoxLayout()
+        self.heading = QLabel(self.windowTitle(), textFormat=Qt.TextFormat.PlainText, wordWrap=True)
+        header.addWidget(self.heading, 1)
+        self.home_button = home_button(header, parent.show_home, self)
+        self.body.addLayout(header)
         self.footer = QHBoxLayout()
         cancel = QPushButton(_('Zrušiť'))
         cancel.clicked.connect(self.reject)
@@ -212,7 +236,7 @@ def _merge(parent, paths):
 
 def _options(parent, job, source):
     dialog = Options(parent, job.action)
-    dialog.add(QLabel(source.name, textFormat=Qt.TextFormat.PlainText, wordWrap=True))
+    dialog.heading.setText(source.name)
     if job.action == 'compress':
         smaller = dialog.add(QCheckBox(_('Zmenšiť aj veľké obrázky (150 dpi)')))
         if dialog.exec():

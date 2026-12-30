@@ -157,13 +157,32 @@ class SplitWorkspaceTests(unittest.TestCase):
         self.assertTrue(window.splitter.isVisible())
         self.assertEqual(window.pdf.page_count, 7)
 
+    def test_split_cross_goes_home_and_keeps_unsaved_editor_changes(self):
+        window = self.window
+        window.open_file(path=self.path)
+        window.duplicate_page()
+        window.run_tool('split')
+        self.app.processEvents()
+        panel = window.split_panel
+        self.click(2, cut=True)
+        self.assertLess(panel.width() - panel.home_button.geometry().right(), 32)
+        with patch.object(QFileDialog, 'getExistingDirectory') as choose:
+            panel.home_button.click()
+            choose.assert_not_called()
+        self.assertTrue(window.empty.isVisible())
+        self.assertIsNone(window.split_panel)
+        window.back_button.click()
+        self.assertTrue(window.splitter.isVisible())
+        self.assertEqual(window.pdf.page_count, 7)
+        self.assertTrue(window.pdf.dirty)
+
     def test_welcome_split_uses_selected_file_until_cancelled(self):
         with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(self.path), 'PDF')):
             self.window.run_tool('split')
         self.app.processEvents()
         panel = self.window.split_panel
         self.assertEqual(panel.grid.count(), 6)
-        panel.cancel.click()
+        panel.home_button.click()
         self.assertIsNone(self.window.pdf)
         self.assertTrue(self.window.empty.isVisible())
         self.path.rename(self.root / 'available.pdf')

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButto
 
 from bluepencil.main import Editor, STYLE
 from bluepencil.i18n import _
-from bluepencil.tool_dialogs import TOOLS
+from bluepencil.tool_dialogs import Options, TOOLS
 
 
 class EditorTests(unittest.TestCase):
@@ -62,6 +62,39 @@ class EditorTests(unittest.TestCase):
         self.window.pending = False
         self.window.close()
         self.temp.cleanup()
+
+    def test_top_right_cross_returns_home_even_after_last_page_removed(self):
+        window = self.window
+        window.resize(950, 640)
+        self.app.processEvents()
+        button = window.home_button
+        self.assertEqual(button.text(), '×')
+        self.assertEqual(button.accessibleName(), _('Domov'))
+        self.assertLess(window.toolbar.width() - button.geometry().right(), 18)
+        self.assertGreater(button.geometry().left(), window.fit_button.geometry().right())
+        window.delete_page()
+        window.delete_page()
+        button.click()
+        self.assertTrue(window.empty.isVisible())
+        window.back_button.click()
+        self.assertEqual(window.pdf.page_count, 0)
+        window.undo()
+        self.assertEqual(window.pdf.page_count, 1)
+
+    def test_tool_cross_rejects_dialog_and_goes_home(self):
+        window = self.window
+        window.duplicate_page()
+        for key in ('merge', 'compress', 'lock', 'unlock'):
+            with self.subTest(key=key):
+                dialog = Options(window, key)
+                dialog.show()
+                self.app.processEvents()
+                self.assertLess(dialog.width() - dialog.home_button.geometry().right(), 28)
+                dialog.home_button.click()
+                self.assertFalse(dialog.isVisible())
+                self.assertTrue(window.empty.isVisible())
+                window.back_button.click()
+                self.assertEqual(window.pdf.page_count, 3)
 
     def test_home_and_back_preserve_draft_history_and_document_context(self):
         window = self.window

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.36
+
+- Use the top-right × to return Home from the editor, Split PDF, tool options or the built-in print preview. The current PDF and unsaved edits stay open.
+
 ## 0.1.35
 
 - Go Home without closing the current document. Return to the same draft with **Back to document** or Escape.

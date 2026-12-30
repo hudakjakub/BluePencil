@@ -8,7 +8,7 @@ OCR uses the languages installed in Windows.
 
 ## Home
 
-Click the house at the top left to leave a document open while you use Home. **Back to document** or **Escape** returns to the same draft. Tools started from Home ask you to pick a file. Tools started in the editor work on the current document.
+Click **×** at the top right of the editor toolbar to go Home. The same button in Split PDF, tool options and the built-in print preview leaves that tool without exporting or printing. Your PDF stays open. **Back to document** or **Escape** on Home returns to the same draft. Tools started from Home ask you to pick a file. Tools started in the editor work on the current document.
 
 **Recently edited** lists the last ten local PDFs you saved, including new copies. Click a file to open it. Use **×** to remove one entry or **Clear list** to remove them all. Your files stay on disk.
 
