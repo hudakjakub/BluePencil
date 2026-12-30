@@ -7,12 +7,12 @@ from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QToolButton
 import pymupdf
 
 from bluepencil.app_info import APP_NAME
 from bluepencil.i18n import EN, LANGUAGES, catalog, configure_language, language
-from bluepencil.main import Editor
+from bluepencil.main import Editor, apply_light_theme
 
 
 class LanguageTests(unittest.TestCase):
@@ -46,6 +46,27 @@ class LanguageTests(unittest.TestCase):
                                         (['sw-KE', 'fr-FR'], 'fr'), (['sw-KE'], 'en'), ([], 'en')]:
                 locale.system.return_value.uiLanguages.return_value = languages
                 self.assertEqual(language(), expected)
+
+    def test_welcome_text_fits_each_language(self):
+        apply_light_theme(self.app)
+        self.addCleanup(configure_language, self.app)
+        for code in sorted(LANGUAGES):
+            with self.subTest(language=code), patch('bluepencil.i18n.language', return_value=code):
+                configure_language(self.app)
+                window = Editor()
+                try:
+                    window.show()
+                    for width, height in ((950, 640), (1320, 780)):
+                        window.resize(width, height)
+                        self.app.processEvents()
+                        self.assertEqual(window.size().width(), width)
+                        self.assertEqual(window.size().height(), height)
+                        for key in ('headline', 'subtitle'):
+                            label = window.findChild(QLabel, key)
+                            self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()), key)
+                finally:
+                    window.close()
+                    window.deleteLater()
 
     def test_translation_placeholders_match(self):
         formatter = Formatter()

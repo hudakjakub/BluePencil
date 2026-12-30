@@ -30,7 +30,7 @@ You can also double-click `BluePencil.cmd` or run it from Command Prompt.
 .venv\Scripts\python.exe -m unittest discover -v
 ```
 
-Set `RUN_WINDOWS_OCR=1` to run the integration test against the installed Windows OCR languages. UI tests run without displaying windows.
+Set `RUN_WINDOWS_OCR=1` to run the integration test against the installed Windows OCR languages. Set `BLUE_PENCIL_TEST_OFFICE=1` on a PC with PowerPoint or LibreOffice to test a generated PPTX through the desktop renderer. UI tests run without displaying windows.
 
 ## Builds and releases
 
@@ -72,8 +72,10 @@ Development builds may remain private. The public repository continues to host p
 
 ```cmd
 git push origin main
-git tag store-v0.1.23
-git push public main store-v0.1.23
+git log --oneline public/main..HEAD
+git diff --stat public/main HEAD
+git tag store-v0.1.30
+git push public store-v0.1.30
 ```
 
 Store installations receive updates through Microsoft Store. The standalone EXE retains its GitHub update behavior.

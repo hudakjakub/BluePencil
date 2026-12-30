@@ -7,13 +7,20 @@ from operator import itemgetter
 from pathlib import Path
 from statistics import median
 import tempfile
-from unicodedata import bidirectional, normalize
+from unicodedata import bidirectional, category, normalize
 
 import pymupdf
 
 
 TEXT_DICT = pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES
 TEXT_CHARS = pymupdf.TEXTFLAGS_RAWDICT & ~pymupdf.TEXT_PRESERVE_IMAGES
+ALL_PERMISSIONS = (pymupdf.PDF_PERM_PRINT | pymupdf.PDF_PERM_MODIFY | pymupdf.PDF_PERM_COPY
+                   | pymupdf.PDF_PERM_ANNOTATE | pymupdf.PDF_PERM_FORM | pymupdf.PDF_PERM_ACCESSIBILITY
+                   | pymupdf.PDF_PERM_ASSEMBLE | pymupdf.PDF_PERM_PRINT_HQ)
+
+
+def _needs_shaping(text):
+    return any(bidirectional(c) in ('R', 'AL', 'AN') or '\u0900' <= c <= '\u097f' for c in text)
 
 
 def character_lines(characters):
@@ -36,20 +43,35 @@ class SignedPdfError(ValueError):
     pass
 
 
+class PasswordRequired(ValueError):
+    pass
+
+
 class PdfDocument:
     HISTORY_LIMIT_BYTES = 128 * 1024 * 1024
 
-    def __init__(self, path, *, allow_signed=False):
+    def __init__(self, path, *, allow_signed=False, unlock_password=None):
         self.source = Path(path).resolve(strict=True)
         self._source_stamp = self._file_stamp(self.source)
         self.searchable_source = False
         self.document = pymupdf.open(self.source)
         try:
-            if self.document.needs_pass or self.document.is_encrypted:
-                raise ValueError('Encrypted PDFs are not supported.')
+            owner = False
+            if unlock_password is not None:
+                if not self.document.is_pdf or self.document.xref_get_key(-1, 'Encrypt')[0] == 'null':
+                    raise ValueError('Tento súbor nie je chránený heslom.')
+                auth = self.document.authenticate(unlock_password) if unlock_password else 0
+                if not auth:
+                    raise ValueError('Nesprávne heslo.')
+                owner = bool(auth & 4)
+            elif self.document.needs_pass or self.document.is_encrypted:
+                raise PasswordRequired('Encrypted PDFs are not supported.')
             if self.document.is_pdf:
-                if self.document.permissions != -1 and not (self.document.permissions & pymupdf.PDF_PERM_MODIFY):
-                    raise ValueError('This PDF does not permit editing.')
+                # All editor and export paths can produce a new, unrestricted file.
+                if not owner and self.document.permissions & ALL_PERMISSIONS != ALL_PERMISSIONS:
+                    if unlock_password is not None or self.document.permissions & pymupdf.PDF_PERM_MODIFY:
+                        raise PasswordRequired('Táto operácia vyžaduje heslo vlastníka PDF.')
+                    raise PasswordRequired('This PDF does not permit editing.')
                 if not allow_signed:
                     for page in self.document:
                         if any(self._signed_widget(w) for w in (page.widgets() or ())):
@@ -256,7 +278,15 @@ class PdfDocument:
                 for span in line['spans']:
                     if not include_hidden and not span.get('alpha', 255):
                         continue
-                    for char in span['chars']:
+                    chars = span['chars']
+                    # The shaped line uses Courier spaces as /ActualText
+                    # carriers. Its logical positions and the visible ligatures
+                    # do not correspond one-to-one, so re-edit the whole line.
+                    if span['font'] == 'Courier':
+                        text = ''.join(c['c'] for c in chars)
+                        if _needs_shaping(text):
+                            chars = [{'c': text, 'bbox': span['bbox'], 'origin': span['origin']}]
+                    for char in chars:
                         result.append({'text': char['c'], 'bbox': char['bbox'],
                                        'origin': char['origin'], 'line': line_id, 'direction': line['dir'],
                                        'size': span['size'], 'color': span['color'], 'flags': span['flags']})
@@ -332,9 +362,12 @@ class PdfDocument:
             if rect.is_empty or rect.is_infinite or not page_rect.contains(rect):
                 raise ValueError('Select a valid area inside the page.')
             if any(rect.intersects(image) for image in images):
-                raise ValueError('Text je nad obrázkom. Zakryte ho ikonou obdĺžnika a pridajte nový text ikonou T.')
-            redaction = pymupdf.Rect(rect.x0 + rect.width * 0.45, rect.y0 + rect.height * 0.25,
-                                     rect.x1 - rect.width * 0.45, rect.y1 - rect.height * 0.25)
+                raise ValueError('Text nad obrázkom sa nedá priamo upraviť. Nový text pridáte nástrojom T.')
+            if _needs_shaping(char['text']):
+                redaction = self._text_strip(rect, self._rotation(char['direction']))
+            else:
+                redaction = pymupdf.Rect(rect.x0 + rect.width * 0.45, rect.y0 + rect.height * 0.25,
+                                         rect.x1 - rect.width * 0.45, rect.y1 - rect.height * 0.25)
             if any(redaction.intersects(other) for other in neighbors):
                 raise ValueError('The selected area overlaps neighboring text.')
             rectangles.append(redaction)
@@ -414,6 +447,87 @@ class PdfDocument:
         # shortcut: nonuniform backgrounds get a flat color; use inpainting for photo-like areas.
         return tuple(median(channel) / 255 for channel in zip(*samples)) if samples else (1, 1, 1)
 
+    @staticmethod
+    def _region_text(page, rect):
+        # Redaction and content clipping both use font metrics. Those boxes can
+        # extend into a blank strip between lines, well beyond the actual ink.
+        def glyphs(flags):
+            # Use drawn glyphs, not the replacement strings in /ActualText.
+            flags |= pymupdf.TEXT_IGNORE_ACTUALTEXT
+            blocks = page.get_text('rawdict', flags=flags, clip=pymupdf.INFINITE_RECT())['blocks']
+            for block in blocks:
+                for line in block.get('lines', ()):
+                    for span in line['spans']:
+                        for char in span['chars']:
+                            if not char['synthetic']:
+                                yield char
+
+        selected, edges = [], []
+        for char in glyphs(TEXT_CHARS):
+            box = pymupdf.Rect(char['bbox'])
+            if box.is_empty:
+                continue
+            if rect.contains(box):
+                selected.append(box)
+            elif rect.intersects(box):
+                edges.append((char, box))
+        outside = []
+        if edges:
+            ink = {(c['origin'], c['c']): pymupdf.Rect(c['bbox'])
+                   for c in glyphs(TEXT_CHARS | pymupdf.TEXT_ACCURATE_BBOXES)}
+            for char, box in edges:
+                bounds = ink.get((char['origin'], char['c']), box)
+                if char['c'].isspace():
+                    (selected if rect.contains(char['origin']) else outside).append(box)
+                elif bounds.is_empty or not rect.intersects(bounds):
+                    outside.append(box)
+                elif rect.contains(bounds):
+                    selected.append(box)
+                else:
+                    raise ValueError('The selected area overlaps neighboring text.')
+        return selected, outside
+
+    @staticmethod
+    def _remove_region_glyphs(page, boxes, protected):
+        def center(box):
+            dx, dy = box.width * 0.4, box.height * 0.4
+            return box + (dx, dy, -dx, -dy)
+
+        # Combine centers on one baseline to avoid thousands of annotations.
+        # If a protected glyph is in the gap, use individual centers instead.
+        for _, group in groupby(boxes, key=lambda box: (box.y0, box.y1)):
+            row = [center(box) for box in group]
+            strip = pymupdf.Rect(row[0])
+            for item in row[1:]:
+                strip.include_rect(item)
+            if not any(strip.intersects(other) for other in protected):
+                page.add_redact_annot(strip, fill=False)
+                continue
+            for item in row:
+                if any(item.intersects(other) for other in protected):
+                    raise ValueError('The selected area overlaps neighboring text.')
+                page.add_redact_annot(item, fill=False)
+        page.apply_redactions(images=0, graphics=0, text=0)
+
+    @staticmethod
+    def _region_image_interior(page, rect):
+        # A redaction clears each touched source pixel in full, even if only
+        # a corner falls inside the selection. Leave a one-pixel guard at
+        # cut edges and let the exact fill cover the remainder.
+        interior = pymupdf.Rect(rect)
+        for image in page.get_image_info():
+            bounds = pymupdf.Rect(image['bbox'])
+            if not rect.intersects(bounds) or rect.contains(bounds):
+                continue
+            a, b, c, d, _, _ = image['transform']
+            dx = abs(a) / image['width'] + abs(c) / image['height']
+            dy = abs(b) / image['width'] + abs(d) / image['height']
+            interior &= rect + (dx if bounds.x0 < rect.x0 else 0,
+                                dy if bounds.y0 < rect.y0 else 0,
+                                -dx if bounds.x1 > rect.x1 else 0,
+                                -dy if bounds.y1 > rect.y1 else 0)
+        return interior
+
     def cover_region(self, page_index, bbox, destination=None):
         page = self.document[page_index]
         rect = pymupdf.Rect(bbox)
@@ -425,27 +539,38 @@ class PdfDocument:
                 raise ValueError('Select a valid area inside the page.')
         if any(annot.type[0] == pymupdf.PDF_ANNOT_REDACT for annot in (page.annots() or ())):
             raise ValueError('Strana obsahuje existujúce redakcie. Pred úpravou ich odstráňte alebo použite inú kópiu.')
+        selected, outside = self._region_text(page, rect)
+        interior = self._region_image_interior(page, rect)
+        separate_text = bool(outside) or interior != rect
         color = self._sample_background(page, rect)
         before = self._capture()
         try:
-            page.add_redact_annot(rect, fill=color)
-            page.apply_redactions(images=2, graphics=0, text=0)
+            if selected and separate_text:
+                self._remove_region_glyphs(page, (box & rect for box in selected), outside)
+            if not interior.is_empty:
+                page.add_redact_annot(interior, fill=False)
+                page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, graphics=0,
+                                      text=pymupdf.PDF_REDACT_TEXT_NONE if separate_text else 0)
+            # A filled redaction also strokes its border outside the selection.
+            page.draw_rect(rect, color=None, fill=color)
             if destination is not None:
                 with pymupdf.open('pdf', before[0]) as source:
-                    self._insert_region(page, source, page_index, rect, target)
+                    self._insert_region(page, source, page_index, rect, target, selected, outside)
         except Exception:
             self._restore_state(before)
             raise
         self._record(before, page_index)
         return color
 
-    def _insert_region(self, page, source, page_index, rect, target):
+    def _insert_region(self, page, source, page_index, rect, target, selected, outside):
         source_page = source[page_index]
         source_page.set_rotation(0)
         rotation = page.rotation
         page.set_rotation(0)
-        if any(rect.intersects(pymupdf.Rect(span['bbox'])) for span in self._visible_spans(source_page)):
+        if selected:
             # A display clip alone would import text and images from outside the selection.
+            if outside:
+                self._remove_region_glyphs(source_page, outside, selected)
             # MuPDF's content clip uses the media box. Normalize the temporary
             # source page to that box before clipping, then restore its crop.
             cropbox = source_page.cropbox
@@ -457,7 +582,9 @@ class PdfDocument:
             page.draw_rect(target, color=None, fill=(1, 1, 1))
             page.show_pdf_page(target, source, page_index, keep_proportion=False, clip=rect)
         else:
-            image = source_page.get_pixmap(matrix=pymupdf.Matrix(3, 3), clip=rect, alpha=False, annots=False)
+            # Align fractional PDF edges with pixel edges before rasterization.
+            pixels = pymupdf.Rect(0, 0, max(1, round(rect.width * 3)), max(1, round(rect.height * 3)))
+            image = source_page.get_pixmap(matrix=rect.torect(pixels), clip=rect, alpha=False, annots=False)
             page.insert_image(target, stream=image.tobytes('png'), keep_proportion=False, overlay=True)
         page.set_rotation(rotation)
 
@@ -565,7 +692,7 @@ class PdfDocument:
         align_right = False
         if native:
             if over_image:
-                raise ValueError('Text je nad obrázkom. Zakryte ho ikonou obdĺžnika a pridajte nový text ikonou T.')
+                raise ValueError('Text nad obrázkom sa nedá priamo upraviť. Nový text pridáte nástrojom T.')
             rotation = self._rotation(direction)
             redaction = self._text_strip(rect, rotation)
             align_right = rotation == 0 and self._is_right_aligned(
@@ -608,6 +735,13 @@ class PdfDocument:
 
     @staticmethod
     def _insert_replacement(page, rect, text, fontsize, color, native, rotation, *, align_right=False):
+        if native and PdfDocument._rtl(native['text']) and rotation == 180:
+            # The logical selection in a right-to-left line runs towards the left.
+            rotation = 0
+            align_right = True
+        if _needs_shaping(text):
+            PdfDocument._insert_shaped_text(page, rect, text, fontsize, color, rotation, align_right)
+            return
         font = None
         fallback = False
         if native and '\n' not in text:
@@ -639,6 +773,98 @@ class PdfDocument:
                 raise ValueError('The replacement text does not fit in the selected area.')
             if fallback and normalize('NFC', ''.join(text.split())) != normalize('NFC', ''.join(page.get_textbox(rect).split())):
                 raise ValueError('Some characters in the replacement text cannot be rendered.')
+
+    @staticmethod
+    def _rtl(text):
+        return next((d != 'L' for d in map(bidirectional, text) if d in ('R', 'AL', 'L')), False)
+
+    @staticmethod
+    def _insert_shaped_text(page, rect, text, fontsize, color, rotation, align_right):
+        # Validate the input before shaping. A ligature's glyph ID need not
+        # correspond to any one Unicode character in the font.
+        font = pymupdf.Font('helv')
+        missing = {c for c in text if not c.isspace() and c not in '\u200c\u200d\u200e\u200f'
+                   and not font.has_glyph(ord(c), fallback=True)}
+        words, paragraphs = [], []
+        for line in text.split('\n'):
+            direction = 'rtl' if PdfDocument._rtl(line) else 'ltr'
+            spans = []
+            for word in line.split():
+                spans.append(f'<span id="{len(words)}">{html.escape(word)}</span>')
+                words.append(word)
+            paragraphs.append(f'<p dir="{direction}">{" ".join(spans) or "<br>"}</p>')
+        if not words:
+            return
+        align = 'p[dir=ltr] {text-align:right}' if align_right else ''
+        css = ('body,p {margin:0; padding:0; line-height:1.35} '
+               f'* {{font-family:sans-serif; font-size:{fontsize}pt; color:#{color & 0xffffff:06x}}} {align}')
+        story = pymupdf.Story(''.join(paragraphs), user_css=css)
+        area = rect * pymupdf.Matrix(rotation)
+        with pymupdf.open() as document:
+            layer = document.new_page(width=area.width, height=area.height)
+            spare, scale = layer.insert_htmlbox(layer.rect, story, scale_low=0.7)
+            if spare < 0:
+                raise ValueError('The replacement text does not fit in the selected area.')
+            # Arabic vowel marks have the Unicode script "Inherited". They
+            # can be available in the chosen font but absent in generic lookup.
+            if missing:
+                for xref, *_ in layer.get_fonts(full=True):
+                    data = document.extract_font(xref)[-1]
+                    if data:
+                        chosen = pymupdf.Font(fontbuffer=data)
+                        missing = {c for c in missing if not chosen.has_glyph(ord(c))}
+                if missing:
+                    raise ValueError('Some characters in the replacement text cannot be rendered.')
+            # Preserve HarfBuzz's vector glyphs, but expose the original Unicode
+            # for selection. Shaping can reorder marks or collapse many letters
+            # into one glyph. Follow Story's actual line breaks and advances.
+            story.reset()
+            story.place(layer.rect * (1 / scale))
+            lines = {}
+
+            def record(position):
+                box = pymupdf.Rect(position.rect) * scale
+                if position.id is not None and not box.is_empty:
+                    bounds, indices = lines.setdefault(box.y0, (pymupdf.Rect(box), {}))
+                    bounds.include_rect(box)
+                    indices[int(position.id)] = None
+
+            story.element_positions(record)
+            if sum(len(indices) for _, indices in lines.values()) != len(words):
+                raise ValueError('Some characters in the replacement text cannot be rendered.')
+            stream = layer.get_contents()[-1]
+            glyphs = document.xref_stream(stream)
+            layer.insert_font(fontname='cour')
+            size = fontsize * scale
+            rgb = ' '.join(f'{((color >> shift) & 255) / 255:.6f}' for shift in (16, 8, 0))
+            logical = [f'q {rgb} rg BT /cour {size:.6f} Tf']
+            for box, indices in lines.values():
+                line = ' '.join(words[i] for i in sorted(indices))
+                y = layer.rect.height - box.y0 - 0.8 * size
+                logical.extend(PdfDocument._logical_line(line, box, size, y))
+            logical.append('ET Q')
+            document.update_stream(stream, b'/Span <</ActualText ()>> BDC\n' + glyphs
+                                   + b'\nEMC\n' + '\n'.join(logical).encode('ascii'))
+            page.show_pdf_page(rect, document, 0, rotate=rotation)
+
+    @staticmethod
+    def _logical_line(line, box, size, y):
+        rtl = PdfDocument._rtl(line)
+        # Zero-ink spaces on a Form boundary are clipped in MuPDF.
+        x = box.x1 - 0.01 if rtl else box.x0 + 0.01
+        # Keep non-spacing marks with their base, including at the
+        # end of a word. Each Courier space advances 0.6 em.
+        clusters = []
+        for char in line:
+            if clusters and category(char) in ('Mn', 'Me'):
+                clusters[-1] += char
+            else:
+                clusters.append(char)
+        width = (box.width - 0.02) / (0.6 * size * len(clusters)) * (-100 if rtl else 100)
+        yield f'{width:.6f} Tz 1 0 0 1 {x:.6f} {y:.6f} Tm'
+        for cluster in clusters:
+            code = cluster.encode('utf-16-be').hex()
+            yield f'/Span <</ActualText <FEFF{code}>>> BDC ( ) Tj EMC'
 
     def undo(self):
         if not self._undo:
@@ -692,12 +918,22 @@ class PdfDocument:
             if expected in normalize('NFC', ''.join(page.get_textbox(rect, textpage=before).split())):
                 continue
             angle = line.get('rotation', 0)
-            if any(bidirectional(char) in ('R', 'AL', 'AN') for char in content):
-                css = f'body,p {{margin:0;padding:0;line-height:1}} * {{font-size:{line["size"]}pt}}'
-                spare, _ = page.insert_htmlbox(rect, html.escape(content), css=css, scale_low=0,
-                                               opacity=0, rotate=angle)
-                if spare < 0:
-                    raise ValueError('Some recognized text could not be saved as searchable text.')
+            if _needs_shaping(content):
+                # The scan already contains the ink. Keep just a searchable
+                # Unicode line, without adding a full font for every OCR box.
+                area = rect * pymupdf.Matrix(angle)
+                size = min(line['size'], area.height / 1.35)
+                with pymupdf.open() as document:
+                    layer = document.new_page(width=area.width, height=area.height)
+                    layer.insert_font(fontname='cour')
+                    commands = [f'BT 3 Tr /cour {size:.6f} Tf']
+                    commands.extend(PdfDocument._logical_line(content, layer.rect, size, area.height - size))
+                    commands.append('ET')
+                    stream = document.get_new_xref()
+                    document.update_object(stream, '<<>>')
+                    document.update_stream(stream, '\n'.join(commands).encode('ascii'))
+                    layer.set_contents(stream)
+                    page.show_pdf_page(rect, document, 0, rotate=angle)
             else:
                 if angle not in writers:
                     writers[angle] = pymupdf.TextWriter(bounds)

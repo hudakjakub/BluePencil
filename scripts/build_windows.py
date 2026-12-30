@@ -96,7 +96,8 @@ def main():
     python_license = Path(sys.base_prefix) / 'LICENSE.txt'
     if python_license.is_file():
         shutil.copy2(python_license, licenses / 'Python-LICENSE.txt')
-    for distribution in ('PyMuPDF', 'PySide6-Essentials', 'shiboken6', 'pyinstaller'):
+    for distribution in ('PyMuPDF', 'PySide6-Essentials', 'shiboken6', 'pyinstaller',
+                         'python-docx', 'python-pptx', 'lxml', 'pillow', 'XlsxWriter', 'typing_extensions'):
         package = importlib.metadata.distribution(distribution)
         for entry in package.files or ():
             path = str(entry).replace('\\', '/')
@@ -139,6 +140,7 @@ def main():
     translations = [(str(path), 'bluepencil/translations') for path in translations if path.is_file()]
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
                     '--onedir' if store_layout else '--onefile', '--windowed',
+                    '--collect-data', 'docx', '--collect-data', 'pptx',
                     '--name', 'BluePencil' if store_layout else Path(PORTABLE_NAME).stem,
                     '--distpath', str(release), '--specpath', str(build),
                     '--workpath', str(ROOT / 'build' / ('store-work' if store_layout else 'portable-work')),

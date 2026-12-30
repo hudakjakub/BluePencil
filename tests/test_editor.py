@@ -567,6 +567,41 @@ class EditorTests(unittest.TestCase):
         self.assertTrue(window.apply_change())
         self.assertIn('Edited', window.pdf.document[0].get_text())
 
+    def test_tools_can_export_unsaved_pages_without_changing_original(self):
+        window = self.window
+        self.assertTrue(hasattr(window, 'tools_menu'))
+        self.assertEqual(len([a for a in window.tools_menu.actions() if not a.isSeparator()]), 8)
+        original = self.source.read_bytes()
+        window.duplicate_page()
+        target = self.root / 'out.docx'
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'DOCX')):
+            window.tools_menu.actions()[3].trigger()
+        self.assertTrue(target.exists())
+        from docx import Document
+        self.assertEqual(sum('INVOICE' in p.text for p in Document(target).paragraphs), 2)
+        self.assertTrue(window.pdf.dirty)
+        self.assertEqual(self.source.read_bytes(), original)
+
+    def test_open_encrypted_offers_unlock_without_losing_current_document(self):
+        path = self.root / 'private.pdf'
+        with pymupdf.open(self.source) as doc:
+            doc.save(path, encryption=pymupdf.PDF_ENCRYPT_AES_256, owner_pw='owner', user_pw='reader')
+        with patch.object(self.window, 'run_tool', create=True) as request:
+            self.window.open_file(path=path)
+            request.assert_called_once_with('unlock', path)
+        self.assertEqual(self.window.pdf.source, self.source)
+
+    def test_find_and_searchable_copy_are_visible_on_toolbar(self):
+        window = self.window
+        self.assertTrue(hasattr(window, 'find_button'))
+        self.assertIn('Ctrl+F', window.find_button.toolTip())
+        window.find_button.click()
+        self.assertTrue(window.find_bar.isVisible())
+        self.assertIn(window.searchable_action, window.save_button.menu().actions())
+        window.resize(950, 640)
+        self.app.processEvents()
+        self.assertEqual(window.width(), 950)
+
     def test_classic_toolbar_actions_and_zoom(self):
         window = self.window
         buttons = (window.open_button, window.save_button, window.print_button, window.undo_button,
